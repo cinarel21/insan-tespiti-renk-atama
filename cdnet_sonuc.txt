@@ -1,0 +1,11 @@
+Olculecek kategori: 7  ->  PTZ, badWeather, baseline, cameraJitter, dynamicBackground, intermittentObjectMotion, lowFramerate
+
+[PTZ] 4 sekans isleniyor...
+    continuousPan          F1 0.050   R 0.951  P 0.026  PWC 22.46%
+    intermittentPan        F1 0.104   R 0.889  P 0.055  PWC 21.70%
+    twoPositionPTZCam      F1 0.467   R 0.927  P 0.312  PWC 3.21%
+    zoomInZoomOut          F1 0.019   R 0.989  P 0.010  PWC 21.67%
+[badWeather] 4 sekans isleniyor...
+    blizzard               F1 0.694   R 0.536  P 0.984  PWC 0.55%
+    skating                F1 0.910   R 0.935  P 0.887  PWC 0.91%
+    snowFall               F1 0.385   R 0.659  P 0.272  PWC 1.66%

@@ -1,0 +1,1342 @@
+<title>Silhouette Pipeline</title>
+<style>
+  :root{
+    --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#EBEEF2; --sunken:#E3E7EC;
+    --ink:#14181D; --ink-2:#39424C; --muted:#69747F; --line:#D5DAE1;
+    --accent:#0B6E75; --accent-ink:#075258; --accent-wash:#0B6E750F;
+    --warn:#9C5A06; --bad:#A32F2F; --good:#276B3C;
+    --id-a:#B32583; --id-b:#1C6FA8; --id-c:#B0700A; --id-d:#5647B0;
+    --shadow:0 1px 2px #14181d0d, 0 8px 24px #14181d0a;
+    --f-display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --f-body:Georgia,"Times New Roman",serif;
+    --f-mono:ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0F1317; --surface:#161B21; --surface-2:#1C242C; --sunken:#11161B;
+      --ink:#E9EDF2; --ink-2:#BAC4CE; --muted:#8A96A2; --line:#2A333D;
+      --accent:#43B2B9; --accent-ink:#6FCBD1; --accent-wash:#43B2B914;
+      --warn:#D69236; --bad:#DE7070; --good:#5FB57C;
+      --id-a:#E15FB4; --id-b:#4EA6DE; --id-c:#DDA23A; --id-d:#8F82DE;
+      --shadow:0 1px 2px #0006, 0 8px 24px #0004;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1317; --surface:#161B21; --surface-2:#1C242C; --sunken:#11161B;
+    --ink:#E9EDF2; --ink-2:#BAC4CE; --muted:#8A96A2; --line:#2A333D;
+    --accent:#43B2B9; --accent-ink:#6FCBD1; --accent-wash:#43B2B914;
+    --warn:#D69236; --bad:#DE7070; --good:#5FB57C;
+    --id-a:#E15FB4; --id-b:#4EA6DE; --id-c:#DDA23A; --id-d:#8F82DE;
+    --shadow:0 1px 2px #0006, 0 8px 24px #0004;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--f-body); font-size:17px; line-height:1.65;
+    margin:0; padding:0 20px 100px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  .col{max-width:70ch;margin-inline:auto}
+
+  h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+  h1{font-size:clamp(2.1rem,5vw,3.1rem);font-weight:760;letter-spacing:-.028em}
+  h2{font-size:clamp(1.45rem,3vw,1.95rem);font-weight:720;letter-spacing:-.022em}
+  h3{font-size:1.12rem;font-weight:700;letter-spacing:-.012em}
+  h4{font-size:.94rem;font-weight:700;letter-spacing:-.008em}
+  p{margin:0}
+  a{color:var(--accent-ink)}
+
+  .eyebrow{
+    font-family:var(--f-mono); font-size:.7rem; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+  }
+  code{
+    font-family:var(--f-mono); font-size:.86em;
+    background:var(--surface-2); padding:.12em .34em; border-radius:3px;
+    border:1px solid var(--line);
+  }
+  pre{
+    font-family:var(--f-mono); font-size:.8rem; line-height:1.55;
+    background:var(--sunken); color:var(--ink-2);
+    border:1px solid var(--line); border-radius:6px;
+    padding:14px 16px; overflow-x:auto; margin:0;
+  }
+  pre code{background:none;border:none;padding:0;font-size:1em}
+
+  /* ---------- rhythm ---------- */
+  header.top{padding:72px 0 48px}
+  section{padding:34px 0;border-top:1px solid var(--line)}
+  section > .col > * + *{margin-top:18px}
+  section > * + *{margin-top:18px}
+  .lede{font-size:1.12rem;color:var(--ink-2)}
+
+  /* ---------- hero ---------- */
+  .kicker{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .kicker .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .hero-sub{font-size:1.2rem;color:var(--ink-2);margin-top:20px;max-width:62ch}
+  .facts{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:8px;overflow:hidden;margin-top:36px;
+  }
+  .fact{background:var(--surface);padding:16px 18px}
+  .fact dt{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted);margin:0}
+  .fact dd{font-family:var(--f-display);font-size:1.5rem;font-weight:700;
+    letter-spacing:-.02em;margin:5px 0 0;font-variant-numeric:tabular-nums}
+  .fact dd small{font-size:.8rem;font-weight:500;color:var(--muted);
+    font-family:var(--f-body);letter-spacing:0}
+
+  /* ---------- toc ---------- */
+  nav.toc{background:var(--surface);border:1px solid var(--line);
+    border-radius:8px;padding:20px 22px;box-shadow:var(--shadow)}
+  nav.toc ol{margin:14px 0 0;padding:0;list-style:none;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px 26px}
+  nav.toc a{font-family:var(--f-mono);font-size:.8rem;color:var(--ink-2);
+    text-decoration:none;display:block;padding:3px 0;border-bottom:1px solid transparent}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent-ink);border-bottom-color:var(--accent)}
+
+  /* ---------- figures ---------- */
+  figure{margin:30px 0;padding:0}
+  figure svg{display:block;width:100%;max-width:100%;height:auto;
+    background:var(--surface);border:1px solid var(--line);border-radius:8px}
+  figcaption{font-size:.85rem;color:var(--muted);margin-top:11px;
+    max-width:66ch;line-height:1.55}
+  figcaption b{color:var(--ink-2);font-weight:600}
+
+  /* ---------- file cards ---------- */
+  .file{
+    background:var(--surface);border:1px solid var(--line);border-radius:9px;
+    padding:22px 24px;box-shadow:var(--shadow);
+  }
+  .file + .file{margin-top:22px}
+  .file-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;
+    padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .file-name{font-family:var(--f-mono);font-size:1.02rem;font-weight:700;color:var(--accent-ink)}
+  .file-job{font-size:.9rem;color:var(--muted)}
+  .file > p + p{margin-top:13px}
+  .file h4{margin-top:20px;color:var(--ink-2)}
+  .file h4 + p{margin-top:7px}
+
+  /* ---------- callouts ---------- */
+  .note{
+    border-left:3px solid var(--accent);background:var(--accent-wash);
+    padding:14px 18px;border-radius:0 6px 6px 0;font-size:.94rem;
+  }
+  .note.bug{border-left-color:var(--bad)}
+  .note.win{border-left-color:var(--good)}
+  .note-label{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+
+  /* ---------- tables ---------- */
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%;font-size:.88rem;
+    font-family:var(--f-display);font-variant-numeric:tabular-nums}
+  th,td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;background:var(--surface-2)}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right}
+  .win-cell{color:var(--good);font-weight:700}
+  .bad-cell{color:var(--bad);font-weight:700}
+
+  /* ---------- misc ---------- */
+  ul.tight{margin:0;padding-left:1.15em}
+  ul.tight li + li{margin-top:6px}
+  .pill{display:inline-block;font-family:var(--f-mono);font-size:.7rem;
+    padding:2px 8px;border-radius:99px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--ink-2)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion:no-preference){
+    a,nav.toc a{transition:color .15s ease,border-color .15s ease}
+  }
+  .svg-label{font-family:var(--f-mono);font-size:11px}
+  .svg-title{font-family:var(--f-display);font-size:12.5px;font-weight:700}
+</style>
+
+<div class="wrap">
+
+<header class="top col">
+  <div class="kicker"><span class="dot"></span><span class="eyebrow">Klasik görüntü işleme · YOLO yok</span></div>
+  <h1>Silhouette Pipeline</h1>
+  <p class="hero-sub">Kameradaki insanları bulup her birine kalıcı bir renk atayan program — derin öğrenme kullanmadan, sadece piksel matematiğiyle. Bu belge her dosyanın ne yaptığını sıfırdan anlatıyor.</p>
+
+  <dl class="facts">
+    <div class="fact"><dt>Kaynak dosya</dt><dd>13</dd></div>
+    <div class="fact"><dt>Test</dt><dd>5 <small>hepsi geçiyor</small></dd></div>
+    <div class="fact"><dt>Hız</dt><dd>41 <small>FPS</small></dd></div>
+    <div class="fact"><dt>Gerçek görüntüde</dt><dd>17 <small>FPS</small></dd></div>
+  </dl>
+</header>
+
+<section>
+<div class="col">
+<nav class="toc" aria-label="İçindekiler">
+  <span class="eyebrow">İçindekiler</span>
+  <ol>
+    <li><a href="#amac">Ne yapıyoruz</a></li>
+    <li><a href="#temel">Temel kavramlar</a></li>
+    <li><a href="#hat">Pipeline</a></li>
+    <li><a href="#boxes">boxes.py</a></li>
+    <li><a href="#detector">detector.py</a></li>
+    <li><a href="#tracker">tracker.py</a></li>
+    <li><a href="#appearance">appearance.py</a></li>
+    <li><a href="#assignment">assignment.py</a></li>
+    <li><a href="#views">views.py</a></li>
+    <li><a href="#presets">presets.py</a></li>
+    <li><a href="#main">main.py</a></li>
+    <li><a href="#metrics">metrics.py</a></li>
+    <li><a href="#test">Test dosyaları</a></li>
+    <li><a href="#olcum">Ölçümler</a></li>
+    <li><a href="#hatalar">Bulunan hatalar</a></li>
+    <li><a href="#sinir">Sınırlar</a></li>
+  </ol>
+</nav>
+</div>
+</section>
+
+<!-- ============================================ AMAÇ -->
+<section id="amac">
+<div class="col">
+  <span class="eyebrow">Problem</span>
+  <h2>Ne yapıyoruz</h2>
+  <p class="lede">Sabit bir kameradan gelen görüntüde insanları bul. Her birine rastgele bir renk ata. O kişi ekranda kaldığı sürece — hatta bir direğin arkasına girip çıksa bile — <b>rengi değişmesin</b>.</p>
+  <p>Kısıt şu: YOLO ya da başka bir derin öğrenme modeli yok. Her şey klasik görüntü işleme ile yapılacak. Bu, işi zorlaştırıyor ama öğretici kılıyor: hazır bir modele "insan nerede?" diye soramadığımız için, bu soruyu parça parça kendimiz cevaplamamız gerekiyor.</p>
+  <p>Problem aslında üç ayrı soruya bölünüyor, ve programın tamamı bu üç sorunun etrafında kurulu:</p>
+  <ul class="tight">
+    <li><b>Nerede bir şey var?</b> — Arka plandan farklı olan bölgeleri bul.</li>
+    <li><b>Bu şey insan mı?</b> — Bulunan bölgenin şekline bakıp karar ver.</li>
+    <li><b>Bu insan, az önceki insan mı?</b> — Kareler arasında ID'yi koru. Asıl zor kısım burası; rengin sabit kalması buna bağlı.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================================ TEMEL -->
+<section id="temel">
+<div class="col">
+  <span class="eyebrow">Sıfırdan</span>
+  <h2>Temel kavramlar</h2>
+  <p>Kodun tamamı üç fikrin üzerine kurulu. Bunları anlarsan geri kalanı okunabilir hale gelir.</p>
+  <h3>1. Görüntü bir sayı tablosudur</h3>
+  <p>Bilgisayar için görüntü diye bir şey yok; sayılardan oluşan bir tablo var. Renkli görüntüde her pikselin üç sayısı olur. OpenCV bunları <b>B, G, R</b> sırasında tutar — kırmızı-yeşil-mavi değil, tersi. Renkler ters çıkıyorsa sebebi neredeyse her zaman budur.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Bir görüntünün piksellere, pikselin de üç sayıya karşılık geldiğini gösteren şema">
+  <text x="20" y="26" class="svg-title" fill="currentColor">Görüntü</text>
+  <text x="330" y="26" class="svg-title" fill="currentColor">Piksel ızgarası</text>
+  <text x="700" y="26" class="svg-title" fill="currentColor">Tek piksel = 3 sayı</text>
+
+  <!-- gorsel -->
+  <rect x="20" y="44" width="230" height="160" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".35"/>
+  <circle cx="90" cy="100" r="24" fill="var(--id-c)" opacity=".8"/>
+  <rect x="70" y="124" width="40" height="58" rx="4" fill="var(--id-b)" opacity=".8"/>
+  <rect x="150" y="90" width="70" height="92" rx="4" fill="var(--id-a)" opacity=".35"/>
+  <rect x="140" y="130" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+  <text x="20" y="224" class="svg-label" fill="var(--muted)">640 × 480 × 3</text>
+
+  <!-- ok -->
+  <line x1="262" y1="124" x2="312" y2="124" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" marker-end="url(#ar1)"/>
+  <defs>
+    <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity=".5"/>
+    </marker>
+  </defs>
+
+  <!-- izgara -->
+  <g>
+    <rect x="330" y="44" width="240" height="160" fill="none" stroke="currentColor" stroke-opacity=".3"/>
+    <g stroke="currentColor" stroke-opacity=".18">
+      <line x1="370" y1="44" x2="370" y2="204"/><line x1="410" y1="44" x2="410" y2="204"/>
+      <line x1="450" y1="44" x2="450" y2="204"/><line x1="490" y1="44" x2="490" y2="204"/>
+      <line x1="530" y1="44" x2="530" y2="204"/>
+      <line x1="330" y1="84" x2="570" y2="84"/><line x1="330" y1="124" x2="570" y2="124"/>
+      <line x1="330" y1="164" x2="570" y2="164"/>
+    </g>
+    <rect x="410" y="124" width="40" height="40" fill="var(--accent)" fill-opacity=".22" stroke="var(--accent)" stroke-width="2"/>
+    <text x="330" y="224" class="svg-label" fill="var(--muted)">her kare bir piksel</text>
+  </g>
+
+  <line x1="582" y1="124" x2="632" y2="124" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <!-- deger -->
+  <g>
+    <rect x="700" y="70" width="76" height="52" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <text x="738" y="92" class="svg-label" fill="var(--muted)" text-anchor="middle">B</text>
+    <text x="738" y="112" class="svg-title" fill="currentColor" text-anchor="middle">34</text>
+
+    <rect x="784" y="70" width="76" height="52" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <text x="822" y="92" class="svg-label" fill="var(--muted)" text-anchor="middle">G</text>
+    <text x="822" y="112" class="svg-title" fill="currentColor" text-anchor="middle">87</text>
+
+    <rect x="868" y="70" width="76" height="52" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <text x="906" y="92" class="svg-label" fill="var(--muted)" text-anchor="middle">R</text>
+    <text x="906" y="112" class="svg-title" fill="currentColor" text-anchor="middle">200</text>
+
+    <rect x="700" y="136" width="244" height="34" rx="4" fill="var(--id-a)" fill-opacity=".55" stroke="currentColor" stroke-opacity=".2"/>
+    <text x="822" y="158" class="svg-label" fill="currentColor" text-anchor="middle">bu üç sayının gösterdiği renk</text>
+    <text x="700" y="196" class="svg-label" fill="var(--muted)">0 = yok, 255 = tam</text>
+  </g>
+</svg>
+<figcaption>Görüntü işlemenin tamamı bu sayılar üzerinde matematik yapmaktır. <b>Filtreleme, kenar bulma, maske çıkarma</b> — hepsi bu tablodaki sayıları okuyup yeni sayılar üretmek demek.</figcaption>
+</figure>
+
+<div class="col">
+  <h3>2. Maske: siyah-beyaz bir "burada var / burada yok" haritası</h3>
+  <p>Programın en çok kullandığı ara ürün <b>maske</b>. Görüntüyle aynı boyutta ama tek kanallı: her piksel ya 0 (siyah, ilgilenmiyoruz) ya 255 (beyaz, burası önemli). "Hareket eden pikseller" maskesi, bu projenin kalbi.</p>
+
+  <h3>3. Kutu ve IoU: iki kutu ne kadar aynı?</h3>
+  <p>Bulduğumuz her insanı bir <b>dikdörtgenle</b> (bounding box) temsil ediyoruz. Sonra sürekli şunu sormak zorunda kalıyoruz: "bu kutu ile şu kutu aynı şeyi mi gösteriyor?" Cevabı <b>IoU</b> veriyor — kesişimin birleşime oranı.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 260" role="img" aria-label="IoU hesabının kesişim bölü birleşim olduğunu ve üç farklı örtüşme durumundaki değerlerini gösteren şema">
+  <text x="20" y="26" class="svg-title" fill="currentColor">IoU = kesişim ÷ birleşim</text>
+
+  <!-- formul gorseli -->
+  <g>
+    <rect x="30" y="56" width="120" height="110" rx="3" fill="var(--id-b)" fill-opacity=".22" stroke="var(--id-b)" stroke-width="2"/>
+    <rect x="100" y="96" width="120" height="110" rx="3" fill="var(--id-a)" fill-opacity=".22" stroke="var(--id-a)" stroke-width="2"/>
+    <rect x="100" y="96" width="50" height="70" fill="var(--accent)" fill-opacity=".55" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="125" y="137" class="svg-label" fill="currentColor" text-anchor="middle" font-weight="700">∩</text>
+    <text x="30" y="232" class="svg-label" fill="var(--muted)">mavi = A · pembe = B · koyu = kesişim</text>
+  </g>
+
+  <line x1="270" y1="130" x2="316" y2="130" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <!-- ornekler -->
+  <g>
+    <text x="360" y="60" class="svg-label" fill="var(--muted)">hiç değmiyor</text>
+    <rect x="360" y="76" width="72" height="86" rx="3" fill="var(--id-b)" fill-opacity=".2" stroke="var(--id-b)" stroke-width="2"/>
+    <rect x="444" y="76" width="72" height="86" rx="3" fill="var(--id-a)" fill-opacity=".2" stroke="var(--id-a)" stroke-width="2"/>
+    <text x="438" y="196" class="svg-title" fill="currentColor" text-anchor="middle">IoU = 0.00</text>
+    <text x="438" y="216" class="svg-label" fill="var(--muted)" text-anchor="middle">farklı nesneler</text>
+  </g>
+
+  <g>
+    <text x="560" y="60" class="svg-label" fill="var(--muted)">yarı yarıya</text>
+    <rect x="560" y="76" width="86" height="86" rx="3" fill="var(--id-b)" fill-opacity=".2" stroke="var(--id-b)" stroke-width="2"/>
+    <rect x="606" y="76" width="86" height="86" rx="3" fill="var(--id-a)" fill-opacity=".2" stroke="var(--id-a)" stroke-width="2"/>
+    <rect x="606" y="76" width="40" height="86" fill="var(--accent)" fill-opacity=".45"/>
+    <text x="626" y="196" class="svg-title" fill="currentColor" text-anchor="middle">IoU ≈ 0.30</text>
+    <text x="626" y="216" class="svg-label" fill="var(--muted)" text-anchor="middle">kararsız bölge</text>
+  </g>
+
+  <g>
+    <text x="760" y="60" class="svg-label" fill="var(--muted)">neredeyse üst üste</text>
+    <rect x="770" y="76" width="86" height="86" rx="3" fill="var(--id-b)" fill-opacity=".2" stroke="var(--id-b)" stroke-width="2"/>
+    <rect x="782" y="82" width="86" height="86" rx="3" fill="var(--id-a)" fill-opacity=".2" stroke="var(--id-a)" stroke-width="2"/>
+    <rect x="782" y="82" width="74" height="80" fill="var(--accent)" fill-opacity=".45"/>
+    <text x="819" y="196" class="svg-title" fill="currentColor" text-anchor="middle">IoU ≈ 0.75</text>
+    <text x="819" y="216" class="svg-label" fill="var(--muted)" text-anchor="middle">aynı nesne</text>
+  </g>
+</svg>
+<figcaption>IoU tek başına küçük bir formül ama programın <b>her yerinde</b> karşımıza çıkıyor: aynı nesneye çizilen fazla kutuları elemekte, bir tespitin hangi kişiye ait olduğuna karar vermekte, ve başarımı ölçmekte.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ PIPELINE -->
+<section id="hat">
+<div class="col">
+  <span class="eyebrow">Büyük resim</span>
+  <h2>Pipeline</h2>
+  <p class="lede">Her kare altı aşamadan geçiyor. Numaralar burada gerçek bir sıra: her aşama bir öncekinin çıktısını girdi olarak alıyor.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 620" role="img" aria-label="Kameradan gelen karenin altı aşamadan geçerek renklendirilmiş çıktıya dönüşümünü gösteren akış şeması">
+  <defs>
+    <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity=".55"/>
+    </marker>
+    <marker id="fa-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <!-- kamera -->
+  <rect x="380" y="20" width="240" height="42" rx="21" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".35"/>
+  <text x="500" y="46" class="svg-title" fill="currentColor" text-anchor="middle">kamera / video karesi</text>
+  <line x1="500" y1="62" x2="500" y2="88" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+
+  <!-- 1 -->
+  <g>
+    <rect x="150" y="90" width="700" height="66" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="182" cy="123" r="15" fill="var(--accent)"/>
+    <text x="182" y="128" class="svg-title" fill="var(--surface)" text-anchor="middle">1</text>
+    <text x="212" y="117" class="svg-title" fill="currentColor">Background subtraction — MOG2</text>
+    <text x="212" y="139" class="svg-label" fill="var(--muted)">Sahnenin "boş hali" öğrenilir, ondan farklı pikseller işaretlenir → hareket maskesi</text>
+    <text x="828" y="128" class="svg-label" fill="var(--accent-ink)" text-anchor="end">detector.py</text>
+  </g>
+  <line x1="500" y1="156" x2="500" y2="180" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+  <text x="512" y="173" class="svg-label" fill="var(--muted)">maske</text>
+
+  <!-- 2 -->
+  <g>
+    <rect x="150" y="182" width="700" height="66" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="182" cy="215" r="15" fill="var(--accent)"/>
+    <text x="182" y="220" class="svg-title" fill="var(--surface)" text-anchor="middle">2</text>
+    <text x="212" y="209" class="svg-title" fill="currentColor">Maske temizleme — morfoloji</text>
+    <text x="212" y="231" class="svg-label" fill="var(--muted)">Nokta gürültüsü silinir, kopuk parçalar birleştirilir, delikler doldurulur</text>
+    <text x="828" y="220" class="svg-label" fill="var(--accent-ink)" text-anchor="end">detector.py</text>
+  </g>
+  <line x1="500" y1="248" x2="500" y2="272" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+  <text x="512" y="265" class="svg-label" fill="var(--muted)">candidate box</text>
+
+  <!-- 3 -->
+  <g>
+    <rect x="150" y="274" width="700" height="66" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="182" cy="307" r="15" fill="var(--accent)"/>
+    <text x="182" y="312" class="svg-title" fill="var(--surface)" text-anchor="middle">3</text>
+    <text x="212" y="301" class="svg-title" fill="currentColor">"İnsan mı?" — HOG + SVM</text>
+    <text x="212" y="323" class="svg-label" fill="var(--muted)">Adayın kenar yönleri incelenir, insan siluetine benziyor mu diye karar verilir</text>
+    <text x="828" y="312" class="svg-label" fill="var(--accent-ink)" text-anchor="end">detector.py</text>
+  </g>
+  <line x1="500" y1="340" x2="500" y2="364" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+
+  <!-- 4 -->
+  <g>
+    <rect x="150" y="366" width="700" height="66" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="182" cy="399" r="15" fill="var(--accent)"/>
+    <text x="182" y="404" class="svg-title" fill="var(--surface)" text-anchor="middle">4</text>
+    <text x="212" y="393" class="svg-title" fill="currentColor">Tek kutuya indirgeme — NMS</text>
+    <text x="212" y="415" class="svg-label" fill="var(--muted)">Aynı kişiye çizilmiş üst üste kutular birleştirilir</text>
+    <text x="828" y="404" class="svg-label" fill="var(--accent-ink)" text-anchor="end">boxes.py</text>
+  </g>
+  <line x1="500" y1="432" x2="500" y2="456" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+  <text x="512" y="449" class="svg-label" fill="var(--muted)">tespitler</text>
+
+  <!-- 5 -->
+  <g>
+    <rect x="150" y="458" width="700" height="66" rx="7" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.5"/>
+    <circle cx="182" cy="491" r="15" fill="var(--accent)"/>
+    <text x="182" y="496" class="svg-title" fill="var(--surface)" text-anchor="middle">5</text>
+    <text x="212" y="485" class="svg-title" fill="currentColor">"Bu kim?" — takip</text>
+    <text x="212" y="507" class="svg-label" fill="var(--muted)">Tespitler önceki karedeki kişilerle eşleştirilir · asıl zor kısım burası</text>
+    <text x="828" y="496" class="svg-label" fill="var(--accent-ink)" text-anchor="end">tracker.py</text>
+  </g>
+  <line x1="500" y1="524" x2="500" y2="548" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#fa)"/>
+
+  <!-- 6 -->
+  <g>
+    <rect x="150" y="550" width="700" height="56" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="182" cy="578" r="15" fill="var(--accent)"/>
+    <text x="182" y="583" class="svg-title" fill="var(--surface)" text-anchor="middle">6</text>
+    <text x="212" y="583" class="svg-title" fill="currentColor">ID'ye renk ata ve çiz</text>
+    <text x="828" y="583" class="svg-label" fill="var(--accent-ink)" text-anchor="end">views.py</text>
+  </g>
+
+  <!-- geri besleme -->
+  <path d="M150 491 L100 491 L100 123 L150 123" fill="none" stroke="var(--accent)" stroke-width="1.8"
+        stroke-dasharray="6 4" marker-end="url(#fa-acc)"/>
+  <text x="94" y="300" class="svg-label" fill="var(--accent-ink)" text-anchor="middle" transform="rotate(-90 94 300)">takip edilen kutular geri beslenir</text>
+</svg>
+<figcaption>Kesikli ok önemli: takip katmanı, dedektöre <b>"bu bölgede zaten bir kişi var, ona güven"</b> diye geri bildirim yapıyor. Böylece o adaya HOG sorulmuyor — hem hızlanıyor hem de kişi durup HOG'u kaybettiğinde ID'yi düşmüyor.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ BOXES -->
+<section id="boxes">
+<div class="col">
+  <span class="eyebrow">Dosya</span>
+  <h2>Bounding box matematiği</h2>
+</div>
+
+<div class="col">
+<div class="file">
+  <div class="file-head">
+    <span class="file-name">boxes.py</span>
+    <span class="file-job">Dikdörtgenlerle ilgili tüm hesap burada</span>
+  </div>
+  <p>Bu dosyada görüntü işleme yok — sadece dikdörtgen geometrisi. Ama programın en çok kullanılan parçası burası, çünkü "aynı nesne mi?" sorusu her aşamada soruluyor.</p>
+
+  <h4>nms — aynı kişiye çizilen fazla kutuları ele</h4>
+  <p>Dedektör aynı kişi için birden çok kutu üretebilir. <b>Non-Maximum Suppression</b> en yüksek skorluyu tutar, onunla fazla örtüşenleri siler. Ama bu kutuyu kare kare titretir; çünkü hangi kutunun "en yüksek" olduğu her karede değişir.</p>
+
+  <h4>nms_merge — silme, ortala</h4>
+  <p>Bu yüzden elenen kutuları çöpe atmak yerine <b>skorla ağırlıklı ortalamalarını</b> alıyoruz. Sonuç: aynı bilgiden üretilmiş, ama sakin duran tek bir kutu.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Klasik NMS ile birleştiren NMS arasındaki farkı gösteren karşılaştırma">
+  <text x="20" y="28" class="svg-title" fill="currentColor">Girdi: aynı kişiye 3 kutu</text>
+  <rect x="30" y="52" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="2"/>
+  <rect x="46" y="44" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="2"/>
+  <rect x="38" y="60" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="2"/>
+  <text x="30" y="232" class="svg-label" fill="var(--muted)">skorlar: 0.9 · 0.7 · 0.6</text>
+
+  <line x1="196" y1="126" x2="240" y2="126" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <!-- klasik -->
+  <g>
+    <text x="290" y="28" class="svg-title" fill="currentColor">nms — en iyiyi tut</text>
+    <rect x="300" y="52" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".45"/>
+    <rect x="308" y="60" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".45"/>
+    <rect x="316" y="44" width="120" height="150" rx="3" fill="var(--id-b)" fill-opacity=".14" stroke="var(--id-b)" stroke-width="2.5"/>
+    <text x="290" y="232" class="svg-label" fill="var(--muted)">seçilen kare kare değişir → titrer</text>
+  </g>
+
+  <line x1="470" y1="126" x2="514" y2="126" stroke="currentColor" stroke-opacity=".2" stroke-width="1"/>
+
+  <!-- merge -->
+  <g>
+    <text x="570" y="28" class="svg-title" fill="currentColor">nms_merge — ağırlıklı ortala</text>
+    <rect x="580" y="52" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".35"/>
+    <rect x="596" y="44" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".35"/>
+    <rect x="588" y="60" width="120" height="150" rx="3" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".35"/>
+    <rect x="589" y="51" width="120" height="150" rx="3" fill="var(--accent)" fill-opacity=".16" stroke="var(--accent)" stroke-width="3"/>
+    <text x="570" y="232" class="svg-label" fill="var(--muted)">hepsinin katkısıyla tek kutu → sakin</text>
+  </g>
+
+  <!-- kullanim notu -->
+  <g>
+    <rect x="800" y="52" width="180" height="150" rx="6" fill="var(--accent-wash)" stroke="var(--accent)" stroke-opacity=".4"/>
+    <text x="890" y="90" class="svg-label" fill="var(--ink-2)" text-anchor="middle">projede</text>
+    <text x="890" y="118" class="svg-title" fill="var(--accent-ink)" text-anchor="middle">nms_merge</text>
+    <text x="890" y="146" class="svg-label" fill="var(--muted)" text-anchor="middle">kullanılıyor —</text>
+    <text x="890" y="164" class="svg-label" fill="var(--muted)" text-anchor="middle">kutunun titremesi</text>
+    <text x="890" y="182" class="svg-label" fill="var(--muted)" text-anchor="middle">rahatsız edici</text>
+  </g>
+</svg>
+<figcaption>Klasik NMS bilgi <b>atar</b>; birleştiren sürüm aynı bilgiyi <b>kullanır</b>. İkisi de doğru cevabı verir, ama ikincisi kare kare daha kararlı bir kutu üretir.</figcaption>
+</figure>
+
+<div class="col">
+<div class="file">
+  <h4>merge_fragments — bir kişinin parçalarını birleştir</h4>
+  <p>Maskede bir insan çoğu zaman <b>parçalı</b> çıkar: baş ayrı, gövde ayrı, bacaklar ayrı. Bunların tek kişi olduğunu anlamak gerek. Kural: yatayda örtüşüyorlar <em>ve</em> dikey boşluk küçükse, aynı kişidir.</p>
+  <p>Kritik ayrıntı: yan yana duran <b>iki ayrı insan</b> yatayda örtüşmediği için birleşmez. Eşik sabit piksel değil, kutu yüksekliğinin oranı — kamera yakınsa her şey büyür, boşluk da büyür.</p>
+
+  <h4>split_wide_blob — yan yana kişileri ayır</h4>
+  <p>Ters problem: kalabalıkta üç kişi tek bloba yapışır ve tek ID alır. Bir insanın en/boy oranı sınırlıdır; blob bundan genişse içinde birden fazla kişi vardır. Nereden bölünecek? <b>Maskenin dikey izdüşüm profilindeki vadilerden</b> — yani kişiler arasındaki boşluklardan.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 330" role="img" aria-label="Birleştirme ve bölme işlemlerinin ters problemleri çözdüğünü gösteren iki panelli şema">
+  <!-- panel 1: merge -->
+  <text x="20" y="26" class="svg-title" fill="currentColor">merge_fragments · tek kişi, kopuk maske</text>
+  <line x1="20" y1="36" x2="470" y2="36" stroke="currentColor" stroke-opacity=".18"/>
+
+  <g>
+    <text x="30" y="62" class="svg-label" fill="var(--muted)">önce: 3 ayrı kutu</text>
+    <rect x="60" y="76" width="34" height="30" rx="2" fill="var(--muted)" fill-opacity=".3" stroke="var(--muted)" stroke-width="1.6"/>
+    <rect x="46" y="116" width="62" height="66" rx="2" fill="var(--muted)" fill-opacity=".3" stroke="var(--muted)" stroke-width="1.6"/>
+    <rect x="52" y="194" width="50" height="60" rx="2" fill="var(--muted)" fill-opacity=".3" stroke="var(--muted)" stroke-width="1.6"/>
+    <!-- olcu -->
+    <line x1="126" y1="106" x2="126" y2="116" stroke="var(--accent)" stroke-width="1.4"/>
+    <text x="134" y="114" class="svg-label" fill="var(--accent-ink)">boşluk küçük ✓</text>
+    <line x1="126" y1="182" x2="126" y2="194" stroke="var(--accent)" stroke-width="1.4"/>
+    <text x="134" y="192" class="svg-label" fill="var(--accent-ink)">yatayda örtüşüyor ✓</text>
+    <text x="30" y="286" class="svg-label" fill="var(--muted)">→ hepsi aynı kişi</text>
+  </g>
+
+  <line x1="290" y1="165" x2="330" y2="165" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="350" y="62" class="svg-label" fill="var(--muted)">sonra: 1 kutu</text>
+    <rect x="360" y="76" width="80" height="178" rx="3" fill="var(--id-a)" fill-opacity=".14" stroke="var(--id-a)" stroke-width="2.5"/>
+    <rect x="380" y="76" width="34" height="30" rx="2" fill="var(--id-a)" fill-opacity=".35"/>
+    <rect x="366" y="116" width="62" height="66" rx="2" fill="var(--id-a)" fill-opacity=".35"/>
+    <rect x="372" y="194" width="50" height="60" rx="2" fill="var(--id-a)" fill-opacity=".35"/>
+    <text x="350" y="286" class="svg-label" fill="var(--muted)">tek ID</text>
+  </g>
+
+  <!-- ayirac -->
+  <line x1="500" y1="20" x2="500" y2="310" stroke="currentColor" stroke-opacity=".18"/>
+
+  <!-- panel 2: split -->
+  <text x="530" y="26" class="svg-title" fill="currentColor">split_wide_blob · üç kişi, tek blob</text>
+  <line x1="530" y1="36" x2="980" y2="36" stroke="currentColor" stroke-opacity=".18"/>
+
+  <g>
+    <text x="540" y="62" class="svg-label" fill="var(--muted)">önce: aşırı geniş tek kutu</text>
+    <rect x="545" y="76" width="200" height="120" rx="3" fill="var(--muted)" fill-opacity=".28" stroke="var(--muted)" stroke-width="2"/>
+    <text x="645" y="142" class="svg-label" fill="var(--ink-2)" text-anchor="middle">w/h ≫ 0.35</text>
+
+    <!-- profil -->
+    <text x="540" y="222" class="svg-label" fill="var(--muted)">dikey izdüşüm profili</text>
+    <polyline points="545,286 560,240 578,232 596,238 614,282 632,240 650,230 668,236 686,284 704,238 722,230 740,240 745,286"
+              fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <line x1="545" y1="286" x2="745" y2="286" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="614" cy="282" r="4" fill="var(--bad)"/>
+    <circle cx="686" cy="284" r="4" fill="var(--bad)"/>
+    <text x="614" y="308" class="svg-label" fill="var(--bad)" text-anchor="middle">vadi</text>
+    <text x="686" y="308" class="svg-label" fill="var(--bad)" text-anchor="middle">vadi</text>
+  </g>
+
+  <g>
+    <text x="790" y="62" class="svg-label" fill="var(--muted)">sonra: 3 kutu</text>
+    <rect x="790" y="76" width="60" height="120" rx="3" fill="var(--id-b)" fill-opacity=".16" stroke="var(--id-b)" stroke-width="2.5"/>
+    <rect x="856" y="76" width="60" height="120" rx="3" fill="var(--id-c)" fill-opacity=".16" stroke="var(--id-c)" stroke-width="2.5"/>
+    <rect x="922" y="76" width="58" height="120" rx="3" fill="var(--id-d)" fill-opacity=".16" stroke="var(--id-d)" stroke-width="2.5"/>
+    <text x="790" y="222" class="svg-label" fill="var(--muted)">vadilerden bölündü</text>
+    <text x="790" y="244" class="svg-label" fill="var(--good)">recall 0.557 → 0.601</text>
+  </g>
+</svg>
+<figcaption>İki fonksiyon <b>ters yönde</b> çalışıyor ve aralarındaki sınır ince: biri "yatayda örtüşen parçaları birleştir" derken diğeri "fazla geniş olanı ayır" diyor. Yakın çekim modunda bölme kapatılıyor — orada tek kişi zaten geniştir.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ DETECTOR -->
+<section id="detector">
+<div class="col">
+  <span class="eyebrow">Dosya</span>
+  <h2>Tespit</h2>
+</div>
+
+<div class="col">
+<div class="file">
+  <div class="file-head">
+    <span class="file-name">detector.py</span>
+    <span class="file-job">"Burada bir şey var mı, ve o şey insan mı?"</span>
+  </div>
+  <p>Bu dosya iki farklı yöntemi birleştiriyor, çünkü ikisinin de tek başına eksiği var:</p>
+  <ul class="tight">
+    <li><b>MOG2 hızlıdır ama "insan" bilmez.</b> Sadece hareketi bulur — gölge, ışık değişimi, sallanan perde de hareket eder. Ve kişi durunca kaybolur.</li>
+    <li><b>HOG "insan" bilir ama yavaştır.</b> Tüm kareyi taramak pahalı.</li>
+  </ul>
+  <p>Çözüm: MOG2 <em>aday üretir</em> ("nereye bakayım?"), HOG sadece o adayları <em>doğrular</em> ("bu insan mı?").</p>
+
+  <h4>MOG2 — arka planı öğrenmek</h4>
+  <p>Her piksel için "bu piksel normalde ne renk olur?" istatistiği tutulur. Yeni karede bir piksel bu istatistikten yeterince saparsa, orada bir şey var demektir. Gölgeler ayrıca işaretlenir (gri 127) ve atılır.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Ham karenin arka plan modeliyle karşılaştırılıp maskeye, sonra morfolojiyle temiz siluete dönüşmesi">
+  <g>
+    <text x="20" y="26" class="svg-title" fill="currentColor">1 · ham kare</text>
+    <rect x="20" y="42" width="170" height="130" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <rect x="20" y="128" width="170" height="44" fill="currentColor" fill-opacity=".08"/>
+    <circle cx="86" cy="76" r="12" fill="var(--ink-2)"/>
+    <rect x="72" y="90" width="28" height="42" fill="var(--id-b)" opacity=".75"/>
+    <rect x="74" y="132" width="10" height="30" fill="var(--ink-2)"/><rect x="88" y="132" width="10" height="30" fill="var(--ink-2)"/>
+    <ellipse cx="86" cy="166" rx="26" ry="5" fill="currentColor" fill-opacity=".22"/>
+    <text x="20" y="196" class="svg-label" fill="var(--muted)">kişi + gölgesi</text>
+  </g>
+
+  <text x="206" y="112" class="svg-label" fill="var(--muted)">−</text>
+
+  <g>
+    <text x="228" y="26" class="svg-title" fill="currentColor">2 · arka plan modeli</text>
+    <rect x="228" y="42" width="170" height="130" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <rect x="228" y="128" width="170" height="44" fill="currentColor" fill-opacity=".08"/>
+    <text x="228" y="196" class="svg-label" fill="var(--muted)">sahnenin boş hali</text>
+  </g>
+
+  <line x1="414" y1="107" x2="450" y2="107" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="466" y="26" class="svg-title" fill="currentColor">3 · ham maske</text>
+    <rect x="466" y="42" width="170" height="130" rx="4" fill="#000" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="532" cy="76" r="12" fill="#fff"/>
+    <rect x="518" y="90" width="28" height="42" fill="#fff"/>
+    <rect x="520" y="132" width="10" height="30" fill="#fff"/><rect x="534" y="132" width="10" height="30" fill="#fff"/>
+    <ellipse cx="532" cy="166" rx="26" ry="5" fill="var(--bad)"/>
+    <text x="466" y="196" class="svg-label" fill="var(--bad)">kırmızı = gölge, atılacak</text>
+  </g>
+
+  <line x1="652" y1="107" x2="688" y2="107" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="704" y="26" class="svg-title" fill="currentColor">4 · morfoloji sonrası</text>
+    <rect x="704" y="42" width="170" height="130" rx="4" fill="#000" stroke="currentColor" stroke-opacity=".3"/>
+    <circle cx="770" cy="76" r="12" fill="#fff"/>
+    <rect x="756" y="86" width="28" height="48" fill="#fff"/>
+    <rect x="758" y="134" width="11" height="30" fill="#fff"/><rect x="772" y="134" width="11" height="30" fill="#fff"/>
+    <rect x="764" y="86" width="12" height="4" fill="#fff"/>
+    <text x="704" y="196" class="svg-label" fill="var(--good)">gölge yok, parçalar birleşik</text>
+  </g>
+
+  <!-- kernel aciklamasi -->
+  <g>
+    <rect x="466" y="216" width="408" height="66" rx="6" fill="var(--accent-wash)" stroke="var(--accent)" stroke-opacity=".4"/>
+    <rect x="482" y="230" width="8" height="38" fill="var(--accent)"/>
+    <text x="502" y="246" class="svg-label" fill="var(--ink-2)">3 × 17 <tspan font-weight="700">dikey</tspan> çekirdek</text>
+    <text x="502" y="266" class="svg-label" fill="var(--muted)">baş-gövde-bacağı dikeyde birleştirir,</text>
+    <text x="502" y="280" class="svg-label" fill="var(--muted)">yan yana iki kişiyi birleştirmez</text>
+  </g>
+</svg>
+<figcaption>Çekirdeğin <b>ince ve uzun</b> olması bilinçli bir tasarım kararı: dikeyde 17 piksel uzanıp bir kişinin kopuk parçalarını birleştirirken, yatayda sadece 3 piksel genişliğinde olduğu için yan yana duran iki kişiye dokunamaz.</figcaption>
+</figure>
+
+<div class="col">
+<div class="file">
+  <h4>HOG — kenar yönlerinin dağılımı</h4>
+  <p>HOG (Histogram of Oriented Gradients), 2005'te insan tespiti için tasarlanmış klasik yöntem. Fikri şu: bir insanı tanımlayan şey renkleri değil, <b>kenarlarının hangi yöne baktığıdır</b>. Omuzlar, bacaklar, baş — hepsinin karakteristik bir yön deseni var.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 290" role="img" aria-label="HOG'un görüntüyü hücrelere bölüp her hücrede kenar yönü histogramı çıkararak SVM'e vermesi">
+  <g>
+    <text x="20" y="26" class="svg-title" fill="currentColor">1 · pencere 64×128</text>
+    <rect x="30" y="42" width="90" height="180" rx="3" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".35"/>
+    <circle cx="75" cy="72" r="13" fill="var(--ink-2)" opacity=".6"/>
+    <path d="M58 90 L92 90 L96 148 L54 148 Z" fill="var(--ink-2)" opacity=".6"/>
+    <rect x="60" y="148" width="12" height="64" fill="var(--ink-2)" opacity=".6"/>
+    <rect x="78" y="148" width="12" height="64" fill="var(--ink-2)" opacity=".6"/>
+  </g>
+
+  <line x1="140" y1="130" x2="176" y2="130" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="196" y="26" class="svg-title" fill="currentColor">2 · 8×8 hücrelere böl</text>
+    <rect x="206" y="42" width="90" height="180" rx="3" fill="none" stroke="currentColor" stroke-opacity=".3"/>
+    <g stroke="currentColor" stroke-opacity=".2">
+      <line x1="236" y1="42" x2="236" y2="222"/><line x1="266" y1="42" x2="266" y2="222"/>
+      <line x1="206" y1="72" x2="296" y2="72"/><line x1="206" y1="102" x2="296" y2="102"/>
+      <line x1="206" y1="132" x2="296" y2="132"/><line x1="206" y1="162" x2="296" y2="162"/>
+      <line x1="206" y1="192" x2="296" y2="192"/>
+    </g>
+    <rect x="236" y="102" width="30" height="30" fill="var(--accent)" fill-opacity=".25" stroke="var(--accent)" stroke-width="2"/>
+  </g>
+
+  <line x1="316" y1="130" x2="352" y2="130" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="372" y="26" class="svg-title" fill="currentColor">3 · her hücrede kenar yönleri</text>
+    <rect x="382" y="52" width="100" height="100" rx="3" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="1.5"/>
+    <g stroke="var(--ink-2)" stroke-width="2" stroke-linecap="round">
+      <line x1="404" y1="76" x2="424" y2="88"/><line x1="440" y1="72" x2="458" y2="86"/>
+      <line x1="400" y1="108" x2="420" y2="120"/><line x1="438" y1="104" x2="460" y2="118"/>
+      <line x1="404" y1="136" x2="422" y2="126"/><line x1="442" y1="138" x2="458" y2="126"/>
+    </g>
+    <text x="382" y="176" class="svg-label" fill="var(--muted)">gradyanlar → 9 kutulu histogram</text>
+    <!-- histogram -->
+    <g>
+      <rect x="386" y="212" width="9" height="14" fill="var(--accent)" opacity=".85"/>
+      <rect x="398" y="200" width="9" height="26" fill="var(--accent)" opacity=".85"/>
+      <rect x="410" y="186" width="9" height="40" fill="var(--accent)" opacity=".85"/>
+      <rect x="422" y="196" width="9" height="30" fill="var(--accent)" opacity=".85"/>
+      <rect x="434" y="216" width="9" height="10" fill="var(--accent)" opacity=".85"/>
+      <rect x="446" y="208" width="9" height="18" fill="var(--accent)" opacity=".85"/>
+      <rect x="458" y="220" width="9" height="6" fill="var(--accent)" opacity=".85"/>
+      <rect x="470" y="204" width="9" height="22" fill="var(--accent)" opacity=".85"/>
+      <line x1="382" y1="226" x2="484" y2="226" stroke="currentColor" stroke-opacity=".3"/>
+      <text x="382" y="244" class="svg-label" fill="var(--muted)">0° ————————— 180°</text>
+    </g>
+  </g>
+
+  <line x1="504" y1="130" x2="540" y2="130" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <text x="560" y="26" class="svg-title" fill="currentColor">4 · hepsini birleştir</text>
+    <rect x="560" y="98" width="230" height="34" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <g fill="var(--accent)" opacity=".7">
+      <rect x="566" y="104" width="4" height="22"/><rect x="574" y="108" width="4" height="18"/>
+      <rect x="582" y="102" width="4" height="24"/><rect x="590" y="112" width="4" height="14"/>
+      <rect x="598" y="106" width="4" height="20"/><rect x="606" y="110" width="4" height="16"/>
+      <rect x="614" y="103" width="4" height="23"/><rect x="622" y="114" width="4" height="12"/>
+      <rect x="630" y="107" width="4" height="19"/><rect x="638" y="105" width="4" height="21"/>
+      <rect x="646" y="113" width="4" height="13"/><rect x="654" y="104" width="4" height="22"/>
+      <rect x="662" y="109" width="4" height="17"/><rect x="670" y="102" width="4" height="24"/>
+      <rect x="678" y="111" width="4" height="15"/><rect x="686" y="106" width="4" height="20"/>
+      <rect x="694" y="103" width="4" height="23"/><rect x="702" y="112" width="4" height="14"/>
+      <rect x="710" y="108" width="4" height="18"/><rect x="718" y="104" width="4" height="22"/>
+      <rect x="726" y="110" width="4" height="16"/><rect x="734" y="105" width="4" height="21"/>
+      <rect x="742" y="113" width="4" height="13"/><rect x="750" y="102" width="4" height="24"/>
+      <rect x="758" y="107" width="4" height="19"/><rect x="766" y="111" width="4" height="15"/>
+      <rect x="774" y="104" width="4" height="22"/><rect x="782" y="109" width="4" height="17"/>
+    </g>
+    <text x="560" y="152" class="svg-label" fill="var(--muted)">3780 sayılık tek vektör</text>
+    <text x="560" y="172" class="svg-label" fill="var(--muted)">= bu pencerenin "parmak izi"</text>
+  </g>
+
+  <line x1="810" y1="130" x2="846" y2="130" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <g>
+    <rect x="862" y="88" width="120" height="84" rx="7" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="922" y="116" class="svg-title" fill="var(--accent-ink)" text-anchor="middle">SVM</text>
+    <text x="922" y="140" class="svg-label" fill="var(--ink-2)" text-anchor="middle">insan mı?</text>
+    <text x="922" y="160" class="svg-label" fill="var(--muted)" text-anchor="middle">evet / hayır</text>
+  </g>
+</svg>
+<figcaption>Bu vektörü sınıflandıran SVM'in ağırlıkları OpenCV'nin içinde <b>eğitilmiş olarak</b> geliyor — biz eğitmiyoruz. Bir CNN'in yaptığı da özünde budur; fark şu ki CNN öznitelikleri de veriden öğrenir, HOG'da onları insan tasarlamıştır.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ TRACKER -->
+<section id="tracker">
+<div class="col">
+  <span class="eyebrow">Dosya</span>
+  <h2>Takip — projenin kalbi</h2>
+</div>
+
+<div class="col">
+<div class="file">
+  <div class="file-head">
+    <span class="file-name">tracker.py</span>
+    <span class="file-job">"Bu tespit, hangi kişiye ait?"</span>
+  </div>
+  <p>Rengin sabit kalması tamamen bu dosyaya bağlı. Her karede elimizde iki liste var: önceki karedeki <b>kişiler</b> ve bu karedeki <b>tespitler</b>. Hangisi hangisiyle eşleşiyor?</p>
+  <p>Basit cevap "en yakını al" olurdu — ilk denemede öyleydi ve iki kişi birbirine yaklaşınca ID'ler takas oluyordu. Doğru cevap üç bilgiyi birleştiren bir <b>cost matrix</b> kurmak:</p>
+  <pre><code>maliyet = 1.00 × (1 − IoU)        ← şekil ve konum
+        + 0.45 × (mesafe/eşik)     ← konum
+        + 0.85 × görünüş farkı     ← kim bu?</code></pre>
+  <p>Sonra bu matris <b>Hungarian algoritmasıyla</b> çözülüyor: toplam maliyeti en küçük yapan eşleştirme bulunuyor.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 350" role="img" aria-label="Açgözlü eşleştirmenin yerel karar verip toplamda kaybettiğini, Hungarian algoritmasının global optimali bulduğunu gösteren örnek">
+  <text x="20" y="26" class="svg-title" fill="currentColor">Cost matrix</text>
+  <g>
+    <rect x="90" y="52" width="80" height="32" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".25"/>
+    <rect x="170" y="52" width="80" height="32" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="130" y="73" class="svg-label" fill="var(--muted)" text-anchor="middle">tespit 1</text>
+    <text x="210" y="73" class="svg-label" fill="var(--muted)" text-anchor="middle">tespit 2</text>
+
+    <rect x="20" y="84" width="70" height="34" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="55" y="106" class="svg-label" fill="var(--muted)" text-anchor="middle">kişi A</text>
+    <rect x="20" y="118" width="70" height="34" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="55" y="140" class="svg-label" fill="var(--muted)" text-anchor="middle">kişi B</text>
+
+    <rect x="90" y="84" width="80" height="34" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="130" y="107" class="svg-title" fill="currentColor" text-anchor="middle">1.0</text>
+    <rect x="170" y="84" width="80" height="34" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="210" y="107" class="svg-title" fill="currentColor" text-anchor="middle">2.0</text>
+    <rect x="90" y="118" width="80" height="34" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="130" y="141" class="svg-title" fill="currentColor" text-anchor="middle">3.0</text>
+    <rect x="170" y="118" width="80" height="34" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="210" y="141" class="svg-title" fill="currentColor" text-anchor="middle">10.0</text>
+  </g>
+
+  <!-- greedy -->
+  <g>
+    <text x="330" y="26" class="svg-title" fill="var(--bad)">Açgözlü — "önce en ucuzu al"</text>
+    <rect x="330" y="44" width="280" height="120" rx="7" fill="none" stroke="var(--bad)" stroke-opacity=".4" stroke-width="1.5"/>
+    <text x="348" y="72" class="svg-label" fill="var(--ink-2)">1. en ucuz: A→1 (1.0) ✓</text>
+    <text x="348" y="96" class="svg-label" fill="var(--ink-2)">2. geriye kalan: B→2 (10.0)</text>
+    <line x1="348" y1="112" x2="592" y2="112" stroke="currentColor" stroke-opacity=".2"/>
+    <text x="348" y="138" class="svg-title" fill="var(--bad)">toplam = 11.0</text>
+    <text x="348" y="156" class="svg-label" fill="var(--muted)">yerel doğru, global yanlış</text>
+  </g>
+
+  <!-- hungarian -->
+  <g>
+    <text x="660" y="26" class="svg-title" fill="var(--good)">Hungarian — tüm kombinasyonları tartar</text>
+    <rect x="660" y="44" width="280" height="120" rx="7" fill="var(--accent-wash)" stroke="var(--good)" stroke-opacity=".5" stroke-width="1.5"/>
+    <text x="678" y="72" class="svg-label" fill="var(--ink-2)">A→2 (2.0) + B→1 (3.0)</text>
+    <text x="678" y="96" class="svg-label" fill="var(--muted)">tek tek bakınca daha pahalı görünür</text>
+    <line x1="678" y1="112" x2="922" y2="112" stroke="currentColor" stroke-opacity=".2"/>
+    <text x="678" y="138" class="svg-title" fill="var(--good)">toplam = 5.0</text>
+    <text x="678" y="156" class="svg-label" fill="var(--muted)">yarısından az</text>
+  </g>
+
+  <!-- gercek etki -->
+  <g>
+    <text x="20" y="212" class="svg-title" fill="currentColor">Bunun görüntüdeki karşılığı</text>
+    <line x1="20" y1="222" x2="980" y2="222" stroke="currentColor" stroke-opacity=".18"/>
+
+    <text x="30" y="252" class="svg-label" fill="var(--muted)">iki kişi yaklaşıyor…</text>
+    <circle cx="80" cy="290" r="17" fill="var(--id-a)" opacity=".85"/>
+    <circle cx="130" cy="290" r="17" fill="var(--id-b)" opacity=".85"/>
+    <text x="80" y="296" class="svg-label" fill="#fff" text-anchor="middle">A</text>
+    <text x="130" y="296" class="svg-label" fill="#fff" text-anchor="middle">B</text>
+
+    <line x1="176" y1="290" x2="212" y2="290" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+    <text x="240" y="252" class="svg-label" fill="var(--bad)">açgözlü: renkler takas oldu</text>
+    <circle cx="290" cy="290" r="17" fill="var(--id-b)" opacity=".85"/>
+    <circle cx="340" cy="290" r="17" fill="var(--id-a)" opacity=".85"/>
+    <text x="290" y="296" class="svg-label" fill="#fff" text-anchor="middle">B</text>
+    <text x="340" y="296" class="svg-label" fill="#fff" text-anchor="middle">A</text>
+    <text x="368" y="296" class="svg-title" fill="var(--bad)">✗</text>
+
+    <text x="560" y="252" class="svg-label" fill="var(--good)">Hungarian: renkler yerinde kaldı</text>
+    <circle cx="610" cy="290" r="17" fill="var(--id-a)" opacity=".85"/>
+    <circle cx="660" cy="290" r="17" fill="var(--id-b)" opacity=".85"/>
+    <text x="610" y="296" class="svg-label" fill="#fff" text-anchor="middle">A</text>
+    <text x="660" y="296" class="svg-label" fill="#fff" text-anchor="middle">B</text>
+    <text x="688" y="296" class="svg-title" fill="var(--good)">✓</text>
+  </g>
+</svg>
+<figcaption>Bu, dosyanın kendi testinde çalıştırılan gerçek örnek. Açgözlü yöntem <b>11.0</b>, Hungarian algoritması <b>5.0</b> buluyor. Projedeki karşılığı: iki kişi birbirine yaklaştığında renklerin takas olup olmaması.</figcaption>
+</figure>
+
+<div class="col">
+<div class="file">
+  <h4>ID lifecycle</h4>
+  <p>Her tespite hemen ID verilmiyor. Tek karelik bir false positive'in kalıcı bir renk doğurmasını istemiyoruz. Bu yüzden ID'ler bir <b>durum makinesinden</b> geçiyor.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Bir ID'nin aday, onaylı, kayıp ve hafıza durumları arasındaki geçişlerini gösteren durum makinesi">
+  <defs>
+    <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" fill-opacity=".55"/>
+    </marker>
+    <marker id="sa-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="var(--bad)"/>
+    </marker>
+    <marker id="sa-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="var(--good)"/>
+    </marker>
+  </defs>
+
+  <!-- aday -->
+  <rect x="40" y="106" width="150" height="66" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"/>
+  <text x="115" y="134" class="svg-title" fill="currentColor" text-anchor="middle">aday</text>
+  <text x="115" y="154" class="svg-label" fill="var(--muted)" text-anchor="middle">çizilmez</text>
+
+  <line x1="190" y1="139" x2="252" y2="139" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#sa)"/>
+  <text x="221" y="130" class="svg-label" fill="var(--ink-2)" text-anchor="middle">3 kare</text>
+  <text x="221" y="162" class="svg-label" fill="var(--muted)" text-anchor="middle">üst üste</text>
+
+  <!-- onayli -->
+  <rect x="254" y="98" width="170" height="82" rx="8" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="339" y="130" class="svg-title" fill="var(--accent-ink)" text-anchor="middle">onaylı</text>
+  <text x="339" y="152" class="svg-label" fill="var(--ink-2)" text-anchor="middle">renk atanır</text>
+  <text x="339" y="170" class="svg-label" fill="var(--muted)" text-anchor="middle">ekranda görünür</text>
+
+  <!-- aday olur -->
+  <path d="M115 106 L115 60 L560 60" fill="none" stroke="var(--bad)" stroke-width="1.6" marker-end="url(#sa-bad)"/>
+  <text x="330" y="50" class="svg-label" fill="var(--bad)" text-anchor="middle">tek kare bile ıskalarsa → anında silinir (false positive filtresi)</text>
+
+  <line x1="424" y1="139" x2="486" y2="139" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#sa)"/>
+  <text x="455" y="130" class="svg-label" fill="var(--ink-2)" text-anchor="middle">ıskalandı</text>
+
+  <!-- kayip -->
+  <rect x="488" y="106" width="150" height="66" rx="8" fill="var(--surface-2)" stroke="var(--warn)" stroke-width="1.8"/>
+  <text x="563" y="134" class="svg-title" fill="var(--warn)" text-anchor="middle">kayıp</text>
+  <text x="563" y="154" class="svg-label" fill="var(--muted)" text-anchor="middle">tahminle yaşar</text>
+
+  <path d="M563 106 L563 82 L400 82 L400 98" fill="none" stroke="var(--good)" stroke-width="1.6" marker-end="url(#sa-good)"/>
+  <text x="480" y="76" class="svg-label" fill="var(--good)" text-anchor="middle">tekrar bulundu</text>
+
+  <line x1="638" y1="139" x2="700" y2="139" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" marker-end="url(#sa)"/>
+  <text x="669" y="130" class="svg-label" fill="var(--ink-2)" text-anchor="middle">20 kare</text>
+
+  <!-- banka -->
+  <rect x="702" y="98" width="170" height="82" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".35"/>
+  <text x="787" y="126" class="svg-title" fill="currentColor" text-anchor="middle">memory bank</text>
+  <text x="787" y="146" class="svg-label" fill="var(--muted)" text-anchor="middle">renk saklanır</text>
+  <text x="787" y="164" class="svg-label" fill="var(--muted)" text-anchor="middle">~90 kare (3 sn)</text>
+
+  <!-- re-id -->
+  <path d="M787 180 L787 238 L339 238 L339 180" fill="none" stroke="var(--good)" stroke-width="2" marker-end="url(#sa-good)"/>
+  <text x="563" y="260" class="svg-title" fill="var(--good)" text-anchor="middle">re-ID: appearance signature'dan tanınırsa AYNI ID ve AYNI renk geri verilir</text>
+
+  <line x1="872" y1="139" x2="934" y2="139" stroke="var(--bad)" stroke-opacity=".6" stroke-width="1.6" marker-end="url(#sa-bad)"/>
+  <text x="946" y="135" class="svg-label" fill="var(--muted)">unutulur</text>
+</svg>
+<figcaption>Bir ID <b>onaylanmadan önce</b> tek bir kare bile ıskalarsa anında siliniyor. Bu kural olmadan, 12 karede bir tesadüfen eşleşen bir hayalet yavaş yavaş "onaylı" hale gelip ekranda sahte bir kişi olarak yaşıyordu.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ APPEARANCE -->
+<section id="appearance">
+<div class="col">
+  <span class="eyebrow">Dosya</span>
+  <h2>Appearance signature</h2>
+</div>
+
+<div class="col">
+<div class="file">
+  <div class="file-head">
+    <span class="file-name">appearance.py</span>
+    <span class="file-job">Kişiyi renginden tanımak</span>
+  </div>
+  <p>Kişi bir direğin arkasına girip çıktığında onu nasıl tanıyacağız? Konuma güvenemeyiz — kaybolduğu yerden başka bir yerden çıkabilir. Geriye <b>görünüşü</b> kalıyor: ne giydiği.</p>
+  <p>İlk sürümde bu tek bir renk histogramıydı ve iki sorunu vardı: kutunun içindeki <b>arka plan pikselleri</b> imzayı kirletiyordu, ve "kırmızı tişört + siyah pantolon" ile "kırmızı tişört + bej pantolon" kişileri ayırt edilemiyordu.</p>
+  <p>Çözüm, MSER'i <b>doğru katmanda</b> kullanmak. MSER "kararlı homojen bölgeleri" bulan bir algoritma. Tüm karede çalıştırıldığında işe yaramıyor — bir odadaki kararlı bölgelerin çoğu insan değil. Ama kişi <em>bulunduktan sonra</em>, onun kutusunun <em>içinde</em> çalıştırıldığında tam ihtiyacımız olanı veriyor.</p>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 400" role="img" aria-label="MSER'in tüm karede gürültü ürettiğini ama kişi kutusu içinde giysi bölütlemesi yaptığını gösteren karşılaştırma">
+  <!-- yanlis katman -->
+  <g>
+    <text x="20" y="26" class="svg-title" fill="var(--bad)">Yanlış katman · MSER tüm karede</text>
+    <rect x="20" y="42" width="300" height="190" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <!-- arka plan nesneleri -->
+    <rect x="40" y="60" width="54" height="44" rx="3" fill="currentColor" fill-opacity=".12"/>
+    <circle cx="270" cy="86" r="24" fill="currentColor" fill-opacity=".12"/>
+    <rect x="180" y="170" width="60" height="40" rx="3" fill="currentColor" fill-opacity=".12"/>
+    <!-- kisi -->
+    <circle cx="130" cy="96" r="13" fill="var(--ink-2)"/>
+    <rect x="116" y="112" width="28" height="46" fill="var(--id-b)" opacity=".8"/>
+    <rect x="118" y="158" width="10" height="40" fill="var(--ink-2)"/><rect x="132" y="158" width="10" height="40" fill="var(--ink-2)"/>
+    <!-- mser kutulari -->
+    <rect x="36" y="56" width="62" height="52" fill="none" stroke="var(--bad)" stroke-width="2"/>
+    <rect x="244" y="60" width="52" height="52" fill="none" stroke="var(--bad)" stroke-width="2"/>
+    <rect x="176" y="166" width="68" height="48" fill="none" stroke="var(--bad)" stroke-width="2"/>
+    <rect x="110" y="80" width="40" height="122" fill="none" stroke="var(--good)" stroke-width="2"/>
+    <text x="20" y="256" class="svg-label" fill="var(--muted)">5 aday · yeşil = doğru · kırmızı = arka plan</text>
+
+    <rect x="20" y="272" width="300" height="106" rx="6" fill="none" stroke="var(--bad)" stroke-opacity=".4"/>
+    <text x="36" y="298" class="svg-label" fill="var(--ink-2)">stable ID: <tspan class="svg-title" fill="var(--bad)">10</tspan>  (gerçek: 2)</text>
+    <text x="36" y="324" class="svg-label" fill="var(--ink-2)">süre: <tspan class="svg-title" fill="var(--bad)">19.9 ms</tspan>  (kapalıyken 4.9)</text>
+    <text x="36" y="358" class="svg-label" fill="var(--muted)">MSER "insan" bilmez, "kararlı</text>
+    <text x="36" y="372" class="svg-label" fill="var(--muted)">homojen bölge" bilir</text>
+  </g>
+
+  <line x1="350" y1="140" x2="396" y2="140" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+  <!-- dogru katman -->
+  <g>
+    <text x="430" y="26" class="svg-title" fill="var(--good)">Doğru katman · MSER kişi kutusunun içinde</text>
+    <rect x="430" y="42" width="130" height="190" rx="4" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="495" cy="76" r="17" fill="var(--ink-2)"/>
+    <rect x="472" y="98" width="46" height="60" fill="var(--id-a)" opacity=".75"/>
+    <rect x="474" y="158" width="18" height="56" fill="var(--id-c)" opacity=".75"/>
+    <rect x="498" y="158" width="18" height="56" fill="var(--id-c)" opacity=".75"/>
+    <!-- bolutler -->
+    <circle cx="495" cy="76" r="21" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 3"/>
+    <rect x="468" y="94" width="54" height="68" fill="none" stroke="var(--id-a)" stroke-width="2.5"/>
+    <rect x="470" y="154" width="50" height="64" fill="none" stroke="var(--id-c)" stroke-width="2.5"/>
+    <text x="430" y="256" class="svg-label" fill="var(--muted)">baş atılır · üst · alt</text>
+
+    <!-- histogramlar -->
+    <text x="600" y="66" class="svg-label" fill="var(--id-a)">üst giysi histogramı</text>
+    <g fill="var(--id-a)" opacity=".8">
+      <rect x="600" y="98" width="14" height="14"/><rect x="618" y="86" width="14" height="26"/>
+      <rect x="636" y="74" width="14" height="38"/><rect x="654" y="92" width="14" height="20"/>
+      <rect x="672" y="104" width="14" height="8"/>
+    </g>
+    <line x1="600" y1="112" x2="694" y2="112" stroke="currentColor" stroke-opacity=".3"/>
+
+    <text x="600" y="152" class="svg-label" fill="var(--id-c)">alt giysi histogramı</text>
+    <g fill="var(--id-c)" opacity=".8">
+      <rect x="600" y="180" width="14" height="18"/><rect x="618" y="188" width="14" height="10"/>
+      <rect x="636" y="170" width="14" height="28"/><rect x="654" y="162" width="14" height="36"/>
+      <rect x="672" y="184" width="14" height="14"/>
+    </g>
+    <line x1="600" y1="198" x2="694" y2="198" stroke="currentColor" stroke-opacity=".3"/>
+
+    <text x="600" y="230" class="svg-label" fill="var(--muted)">imza = iki histogram birlikte</text>
+
+    <!-- sonuc tablosu -->
+    <rect x="430" y="272" width="550" height="106" rx="6" fill="var(--accent-wash)" stroke="var(--good)" stroke-opacity=".4"/>
+    <text x="446" y="296" class="svg-label" fill="var(--ink-2)">Aynı tişört, farklı pantolon — eşik 0.38'in altı "aynı kişi" demek:</text>
+    <text x="446" y="330" class="svg-label" fill="var(--muted)">tek histogram</text>
+    <text x="610" y="330" class="svg-title" fill="var(--bad)">0.284</text>
+    <text x="668" y="330" class="svg-label" fill="var(--bad)">→ "aynı kişi" ✗</text>
+    <text x="446" y="360" class="svg-label" fill="var(--muted)">iki parçalı</text>
+    <text x="610" y="360" class="svg-title" fill="var(--good)">0.529</text>
+    <text x="668" y="360" class="svg-label" fill="var(--good)">→ "farklı kişi" ✓</text>
+  </g>
+</svg>
+<figcaption>Aynı algoritma, iki farklı katman, taban tabana zıt sonuç. Histogramlar <b>L (parlaklık) kanalı atılarak</b> sadece renk kanallarından çıkarılıyor — böylece kişi gölgeye girip çıktığında imzası kaymıyor.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ DIGER DOSYALAR -->
+<section id="assignment">
+<div class="col">
+  <span class="eyebrow">Dosyalar</span>
+  <h2>Geri kalanı</h2>
+
+  <div class="file">
+    <div class="file-head">
+      <span class="file-name">assignment.py</span>
+      <span class="file-job">Hungarian algoritması, saf numpy</span>
+    </div>
+    <p>Eşleştirmeyi normalde <code>scipy</code> yapıyor. Ama proje tek bir pakete takılıp kalmasın diye algoritmayı elle de yazdım. <code>scipy</code> yoksa devreye giriyor.</p>
+    <p>500 rastgele cost matrix'te (yasak eşleştirmeler dahil) <b>scipy ile birebir aynı</b> sonucu veriyor. Sadece daha yavaş: 20×20 matriste 0.005 ms yerine 2.5 ms — bizim boyutlarımızda (2–5 kişi) fark edilmez.</p>
+  </div>
+
+  <div class="file" id="views">
+    <div class="file-head">
+      <span class="file-name">views.py</span>
+      <span class="file-job">Ekranda görünen her şey</span>
+    </div>
+    <p>Üç iş yapıyor: <b>siluet çizimi</b>, <b>aşama pencereleri</b> ve <b>merkez bölgesi</b>.</p>
+    <h4>Siluet neden kutudan iyi</h4>
+    <p>Kutu kaba bir yaklaşımdır; siluet kişinin gerçek şeklidir. Hareket maskesindeki pikseller doğrudan boyanıp çevrelerine kontur çekiliyor.</p>
+    <p>Ama düz renk harmanlamak <b>işe yaramıyor</b>: yeşil tişört ile atanan magenta yarı yarıya karışınca gri-bej çıkıyor — zıt renkler karışınca doygunluk ölüyor ve "her kişiye ayrı renk" fikri görsel olarak kayboluyor. Bunun yerine bölgenin <b>gri tonu alınıp atanan renkle çarpılıyor</b>: doku ve gölgeler duruyor, renk tonu tamamen ID'nin rengi oluyor.</p>
+    <h4>Siluet hafızası</h4>
+    <p>Siluet hareket maskesinden geldiği için, kişi durunca kayboluyor ve ekranda yanıp sönüyordu. Artık son geçerli şekil saklanıp hareket kesilince daha <b>soluk</b> çiziliyor — soluk olması kasıtlı: "bu ölçülen değil, hatırlanan şekil" demek.</p>
+  </div>
+
+  <div class="file" id="presets">
+    <div class="file-head">
+      <span class="file-name">presets.py</span>
+      <span class="file-job">Kamera yerleşimine göre üç ayar seti</span>
+    </div>
+    <p>Tek eşik seti her mesafede çalışmıyor. Bunu sert bir şekilde öğrendik: masa başında oturan biri, "insan dikeydir" varsayımı yüzünden hiç tespit edilemiyordu.</p>
+  </div>
+</div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Uzak, orta ve yakın modlarda beklenen en boy oranlarının nasıl farklılaştığını gösteren karşılaştırma">
+  <text x="20" y="26" class="svg-title" fill="currentColor">Kişinin görüntüdeki şekli moda göre tamamen değişir</text>
+  <line x1="20" y1="36" x2="980" y2="36" stroke="currentColor" stroke-opacity=".18"/>
+
+  <!-- uzak -->
+  <g>
+    <text x="60" y="66" class="svg-title" fill="currentColor">uzak</text>
+    <text x="60" y="86" class="svg-label" fill="var(--muted)">güvenlik kamerası</text>
+    <rect x="88" y="106" width="44" height="130" rx="3" fill="var(--id-b)" fill-opacity=".16" stroke="var(--id-b)" stroke-width="2.5"/>
+    <circle cx="110" cy="128" r="10" fill="var(--id-b)" opacity=".5"/>
+    <rect x="100" y="142" width="20" height="42" fill="var(--id-b)" opacity=".5"/>
+    <rect x="102" y="184" width="7" height="44" fill="var(--id-b)" opacity=".5"/>
+    <rect x="112" y="184" width="7" height="44" fill="var(--id-b)" opacity=".5"/>
+    <text x="60" y="262" class="svg-label" fill="var(--ink-2)">w/h ≤ <tspan font-weight="700">0.90</tspan></text>
+    <text x="60" y="282" class="svg-label" fill="var(--muted)">tam boy, ayakta</text>
+  </g>
+
+  <!-- orta -->
+  <g>
+    <text x="320" y="66" class="svg-title" fill="currentColor">orta</text>
+    <text x="320" y="86" class="svg-label" fill="var(--muted)">oda kamerası, 2–4 m</text>
+    <rect x="340" y="106" width="76" height="130" rx="3" fill="var(--id-c)" fill-opacity=".16" stroke="var(--id-c)" stroke-width="2.5"/>
+    <circle cx="378" cy="132" r="15" fill="var(--id-c)" opacity=".5"/>
+    <rect x="362" y="152" width="32" height="46" fill="var(--id-c)" opacity=".5"/>
+    <rect x="364" y="198" width="12" height="32" fill="var(--id-c)" opacity=".5"/>
+    <rect x="380" y="198" width="12" height="32" fill="var(--id-c)" opacity=".5"/>
+    <text x="320" y="262" class="svg-label" fill="var(--ink-2)">w/h ≤ <tspan font-weight="700">1.10</tspan></text>
+    <text x="320" y="282" class="svg-label" fill="var(--muted)">tam boy ama büyük</text>
+  </g>
+
+  <!-- yakin -->
+  <g>
+    <text x="620" y="66" class="svg-title" fill="currentColor">yakın</text>
+    <text x="620" y="86" class="svg-label" fill="var(--muted)">masa başı webcam</text>
+    <rect x="640" y="106" width="230" height="130" rx="3" fill="var(--id-a)" fill-opacity=".16" stroke="var(--id-a)" stroke-width="2.5"/>
+    <circle cx="755" cy="146" r="30" fill="var(--id-a)" opacity=".5"/>
+    <path d="M675 236 Q755 172 835 236 Z" fill="var(--id-a)" opacity=".5"/>
+    <text x="620" y="262" class="svg-label" fill="var(--ink-2)">w/h ≤ <tspan font-weight="700">1.90</tspan> — kişi <tspan font-weight="700">geniştir</tspan></text>
+    <text x="620" y="282" class="svg-label" fill="var(--bad)">uzak modda tamamen elenir → tespit yok</text>
+  </g>
+</svg>
+<figcaption>"İnsan dikeydir" varsayımı masa başında <b>yanlış</b>. Omuzlar geniştir, <code>w/h</code> 1'i geçer, bütün gövde kutusu elenir ve geriye sadece dar parçalar (baş, omuz) kalır — her biri ayrı ID alarak. <code>--mode yakin</code> bunu düzeltiyor.</figcaption>
+</figure>
+
+<div class="col">
+  <div class="file" id="main">
+    <div class="file-head">
+      <span class="file-name">main.py</span>
+      <span class="file-job">Kontrol odası</span>
+    </div>
+    <p>Programın çalıştırıldığı yer. İçinde <code>Config</code> sınıfı var — <b>tüm eşikler tek yerde</b>, her birinin yanında neden o değer olduğu yazılı. Ana döngü, klavye kısayolları ve canlı ayar paneli de burada.</p>
+    <p>Ayarlar 640 piksel genişliğe göre kalibre. <code>--tune</code> ile kaydırıcılardan canlı denenebiliyor; sahada ayar yapmanın en hızlı yolu bu.</p>
+  </div>
+
+  <div class="file" id="metrics">
+    <div class="file-head">
+      <span class="file-name">metrics.py</span>
+      <span class="file-job">"Ne kadar iyi?" sorusunun cevabı</span>
+    </div>
+    <p>Göz kararı yanıltır. Bir ayar değişikliğinin gerçekten iyileştirip iyileştirmediğini anlamanın tek yolu ölçmek.</p>
+    <ul class="tight">
+      <li><b>Precision</b> — bulduklarımın ne kadarı gerçek?</li>
+      <li><b>Recall</b> — gerçeklerin ne kadarını buldum?</li>
+      <li><b>AP</b> — bu ikisi birbirinin düşmanıdır; eşiği düşürünce recall artar precision düşer. AP, tüm eşikler için precision-recall eğrisinin altındaki alan. Eşik seçimine bağımlı olmayan tek sayı.</li>
+    </ul>
+  </div>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Precision recall dengesini ve AP'nin eğri altındaki alan olduğunu gösteren şema">
+  <!-- TP FP FN -->
+  <g>
+    <text x="20" y="26" class="svg-title" fill="currentColor">Üç tür sonuç</text>
+    <rect x="20" y="46" width="310" height="180" rx="4" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+
+    <rect x="46" y="74" width="52" height="112" rx="3" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="5 4" stroke-width="2"/>
+    <rect x="52" y="80" width="52" height="112" rx="3" fill="var(--good)" fill-opacity=".18" stroke="var(--good)" stroke-width="2.5"/>
+    <text x="76" y="212" class="svg-label" fill="var(--good)" text-anchor="middle">TP</text>
+
+    <rect x="150" y="80" width="52" height="112" rx="3" fill="var(--bad)" fill-opacity=".14" stroke="var(--bad)" stroke-width="2.5"/>
+    <text x="176" y="212" class="svg-label" fill="var(--bad)" text-anchor="middle">FP</text>
+
+    <rect x="250" y="74" width="52" height="112" rx="3" fill="none" stroke="var(--warn)" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <text x="276" y="212" class="svg-label" fill="var(--warn)" text-anchor="middle">FN</text>
+
+    <text x="20" y="252" class="svg-label" fill="var(--muted)">kesikli = gerçek · dolu = tespit</text>
+    <text x="20" y="272" class="svg-label" fill="var(--muted)">TP doğru · FP false positive · FN kaçan</text>
+  </g>
+
+  <!-- PR egrisi -->
+  <g>
+    <text x="420" y="26" class="svg-title" fill="currentColor">AP = eğri altındaki alan</text>
+    <line x1="450" y1="220" x2="450" y2="56" stroke="currentColor" stroke-opacity=".4"/>
+    <line x1="450" y1="220" x2="700" y2="220" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="440" y="60" class="svg-label" fill="var(--muted)" text-anchor="end">1.0</text>
+    <text x="440" y="224" class="svg-label" fill="var(--muted)" text-anchor="end">0</text>
+    <text x="700" y="240" class="svg-label" fill="var(--muted)" text-anchor="middle">1.0</text>
+    <text x="575" y="258" class="svg-label" fill="var(--ink-2)" text-anchor="middle">Recall →</text>
+    <text x="418" y="140" class="svg-label" fill="var(--ink-2)" text-anchor="middle" transform="rotate(-90 418 140)">Precision</text>
+
+    <path d="M450 62 L520 66 L560 82 L600 108 L640 148 L672 190 L700 220 L700 220 L450 220 Z"
+          fill="var(--accent)" fill-opacity=".18"/>
+    <path d="M450 62 L520 66 L560 82 L600 108 L640 148 L672 190 L700 220"
+          fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="530" y="160" class="svg-title" fill="var(--accent-ink)" text-anchor="middle">AP</text>
+  </g>
+
+  <!-- sonuc -->
+  <g>
+    <rect x="750" y="46" width="230" height="180" rx="7" fill="var(--surface-2)" stroke="currentColor" stroke-opacity=".3"/>
+    <text x="770" y="76" class="svg-label" fill="var(--muted)">sokak videosunda ölçülen</text>
+    <text x="770" y="112" class="svg-label" fill="var(--ink-2)">Precision</text>
+    <text x="960" y="112" class="svg-title" fill="currentColor" text-anchor="end">0.720</text>
+    <text x="770" y="142" class="svg-label" fill="var(--ink-2)">Recall</text>
+    <text x="960" y="142" class="svg-title" fill="currentColor" text-anchor="end">0.601</text>
+    <text x="770" y="172" class="svg-label" fill="var(--ink-2)">F1</text>
+    <text x="960" y="172" class="svg-title" fill="currentColor" text-anchor="end">0.655</text>
+    <line x1="770" y1="186" x2="960" y2="186" stroke="currentColor" stroke-opacity=".2"/>
+    <text x="770" y="210" class="svg-label" fill="var(--accent-ink)">mAP@0.5</text>
+    <text x="960" y="212" class="svg-title" fill="var(--accent-ink)" text-anchor="end">0.465</text>
+  </g>
+</svg>
+<figcaption>Bir tespitin "doğru" sayılması için gerçek kutuyla IoU'sunun eşiği aşması gerekiyor. Bir gerçek kutu yalnızca <b>bir</b> tespitle eşleşebilir — aynı kişiye iki kutu çizersen ikincisi false positive sayılır.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================ TESTLER -->
+<section id="test">
+<div class="col">
+  <span class="eyebrow">Dosyalar</span>
+  <h2>Testler ve araçlar</h2>
+  <p>Kamerayı açıp gözle bakmak bir doğrulama yöntemi değil. Bu dosyalar, kod değiştiğinde bir şeyin bozulup bozulmadığını <b>kamerasız</b> söylüyor.</p>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">selftest.py</span><span class="file-job">Uçtan uca doğrulama</span></div>
+    <p>Sentetik bir sahne kurup tüm pipeline'ı çalıştırıyor ve dört şeyi kontrol ediyor: modül zinciri hatasız mı, kaç ID üretildi, ID'ler sabit kaldı mı, ve kaybolan kişi geri gelince <b>aynı rengi</b> aldı mı.</p>
+  </div>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">test_yakin.py</span><span class="file-job">Masa başı senaryosu</span></div>
+    <p>Gerçek kullanımda çıkan "tek kişi iki ID alıyor" sorununu birebir taklit ediyor. Eski ve yeni ayarları karşılaştırıp tek kişinin tek ID aldığını doğruluyor.</p>
+  </div>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">test_appearance.py</span><span class="file-job">İmzanın ayırt etme gücü</span></div>
+    <p>Dört senaryoda tek histogram ile iki parçalı imzayı yan yana ölçüyor. Kritik olan "aynı tişört, farklı pantolon" satırı — eski yöntemin tam olarak yanıldığı yer.</p>
+  </div>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">make_video.py</span><span class="file-job">Test videosu üreteci</span></div>
+    <p>Sentetik sokak sahnesi üretiyor. Düz renkli figürlerle test <b>yanıltıcı olur</b> — düz renkli bir gövdenin arka plana öğrenildiğini acı deneyimle gördük. Bu yüzden sahne gerçek zorlukları içeriyor: perspektif, birbirini kapatma, gölge, dokulu giysi, yürüyüş animasyonu, ışık değişimi, sensör gürültüsü.</p>
+    <p>Ayrıca <b>ground truth kutularını</b> da yazıyor — gerçek mAP hesabı bunu gerektiriyor.</p>
+  </div>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">degerlendir.py</span><span class="file-job">Sayısal karne</span></div>
+    <p>Videoyu işleyip Precision / Recall / mAP hesaplıyor ve üç modu karşılaştırıyor. <code>PERSON_ASPECT</code> değeri tahminle değil, bu betikle tarayarak seçildi.</p>
+  </div>
+
+  <div class="file">
+    <div class="file-head"><span class="file-name">kaydet.py</span><span class="file-job">Ekransız işleme</span></div>
+    <p>Bir videoyu baştan sona işleyip işaretlenmiş çıktı videosu yazıyor. <code>main.py</code> pencere açar; bu açmaz — rapora koymak veya paylaşmak için.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============================================ OLCUMLER -->
+<section id="olcum">
+<div class="col">
+  <span class="eyebrow">Sonuçlar</span>
+  <h2>Ölçümler</h2>
+  <p>Sentetik sokak videosunda, ısınma kareleri hariç, IoU ≥ 0.5 eşiğiyle. Sahnede 5 yaya var.</p>
+</div>
+
+<div class="col">
+<div class="tw">
+<table>
+  <thead><tr><th>Mod</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">mAP@0.5</th><th class="num">ID</th></tr></thead>
+  <tbody>
+    <tr><td><code>uzak</code></td><td class="num">0.720</td><td class="num win-cell">0.601</td><td class="num win-cell">0.655</td><td class="num win-cell">0.465</td><td class="num">6</td></tr>
+    <tr><td><code>orta</code></td><td class="num">0.780</td><td class="num">0.340</td><td class="num">0.474</td><td class="num">0.284</td><td class="num">3</td></tr>
+    <tr><td><code>yakin</code></td><td class="num">0.474</td><td class="num bad-cell">0.077</td><td class="num">0.132</td><td class="num">0.037</td><td class="num">1</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><code>yakin</code> modun bu videoda çökmesi <b>beklenen ve doğru</b> davranış: o mod masa başı kadrajına ayarlı, sokaktaki küçük yayaları eliyor. Mod seçiminin ne kadar belirleyici olduğunu gösteriyor.</p>
+
+<h3>Sentetik ve gerçek görüntü farkı</h3>
+<div class="tw">
+<table>
+  <thead><tr><th></th><th class="num">Sentetik sokak</th><th class="num">Gerçek vtest.avi</th></tr></thead>
+  <tbody>
+    <tr><td>HOG doğrulaması</td><td class="num">19</td><td class="num win-cell">222</td></tr>
+    <tr><td>Hareket tespiti</td><td class="num">963</td><td class="num">3236</td></tr>
+    <tr><td>Stable ID</td><td class="num">6</td><td class="num">17</td></tr>
+    <tr><td>Hız</td><td class="num">25 ms · 41 FPS</td><td class="num">57 ms · 17 FPS</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-label">Bu sayı ne anlama geliyor</span>
+  HOG oranındaki 10 katlık fark önemli: sentetik çubuk figürler HOG'un aradığı insan gradyan desenine benzemiyor, gerçek insanda tetikleniyor. Yani <b>mAP 0.465 bir alt sınırdır</b> — gerçek görüntüde precision daha yüksek olması beklenir.
+</div>
+</div>
+</section>
+
+<!-- ============================================ HATALAR -->
+<section id="hatalar">
+<div class="col">
+  <span class="eyebrow">Yol boyunca</span>
+  <h2>Bulunan hatalar</h2>
+  <p class="lede">Bunlar belki de belgenin en öğretici kısmı: kodun neden bu hale geldiğini anlatıyorlar. Hiçbiri tahminle bulunmadı — hepsi ölçümle veya aşama pencerelerine bakarak ortaya çıktı.</p>
+
+  <div class="note bug">
+    <span class="note-label">Hata · hayalet ID</span>
+    <code>MIN_HITS</code> toplam isabete bakıyordu. 12 karede bir tesadüfen eşleşen bir false positive, yavaş yavaş "onaylı" hale gelip 35 kare boyunca sahte bir kişi olarak yaşıyordu.<br><br>
+    <b>Çözüm:</b> onaylanmamış bir ID tek kare bile ıskalarsa anında silinir.
+  </div>
+
+  <div class="note bug">
+    <span class="note-label">Hata · HOG başka yerde insan buluyor</span>
+    Candidate box büyük olduğunda %40'lık pay, doğrulama bölgesini neredeyse tüm kareye yayıyordu. HOG o alanın <b>arka planında</b> hayali bir insan buluyor, skoru yüksek olduğu için (0.96 &gt; 0.62) kazanıyor, ve takip gerçek kişiden kopup oraya yapışıyordu. HOG ateşlemeyi kesince gerçek konumda yeni bir ID doğuyordu — <b>tek kişi iki renk</b>.<br><br>
+    <b>Çözüm:</b> doğrulama sonucu adayla örtüşmek zorunda. Bu fonksiyonun işi "şu aday insan mı?" sorusunu cevaplamak; bölgenin başka köşesindeki biri bu soruyu cevaplamıyor.
+  </div>
+
+  <div class="note bug">
+    <span class="note-label">Hata · ilk karede 178 ms donma</span>
+    <code>cvtColor(BGR2LAB)</code> ilk çağrıda sRGB gamma arama tablolarını kuruyor: <b>140 ms</b>, sonraki çağrılar 0.05 ms. Kamera açıldıktan sonra harcanınca gözle görülür bir takılma yapıyordu.<br><br>
+    <b>Çözüm:</b> kurucularda ısıtma. Ve bir ayrıntı: sıfır matrisle ısıtmak <b>işe yaramıyor</b> — düz görüntüde gradyan olmadığı için HOG gerçek kod yolunu hiç çalıştırmıyor. Gürültülü görüntü gerekiyor.
+  </div>
+
+  <div class="note bug">
+    <span class="note-label">Hata · bacaklar "gölge" sanılıyor</span>
+    Aşama penceresinde görüldü: MOG2'nin varsayılan gölge bandı çok geniş. Koyu pantolon, zeminin karartılmış hali gibi görünüp "gölge" damgası yiyor ve maskeden siliniyordu.<br><br>
+    <b>Çözüm:</b> <code>shadowThreshold</code> 0.5 → 0.70.
+  </div>
+
+  <div class="note bug">
+    <span class="note-label">Hata · sadece küçük öğrenme hızı vermek işi bozdu</span>
+    Düz renkli bir gövdenin arka plana öğrenilmesini engellemek için öğrenme hızını düşürdüm — ID sayısı 2'den 4'e <b>çıktı</b>. Sebep: başlangıçta kadrajda olan kişiler modele işleniyor, yerlerinden ayrılınca geride hayalet blob bırakıyor, ve yavaş öğrenme o hayaleti silemiyor.<br><br>
+    <b>Çözüm:</b> iki fazlı öğrenme hızı — ısınmada hızlı, sonra yavaş.
+  </div>
+
+  <div class="note bug">
+    <span class="note-label">Hata · argparse bayrakları sessizce yok oluyor</span>
+    Test dosyalarının başındaki <code>sys.argv = [sys.argv[0]]</code> satırı, kendi <code>argparse</code>'ımızdan önce çalışıp <code>--save</code> ve <code>--show</code> bayraklarını siliyordu. Zaten gereksiz bir korumaydı.
+  </div>
+
+  <div class="note">
+    <span class="note-label">Ölçüm · iyileştirmediğini kabul etmek</span>
+    Geniş blob bölme eklendiğinde <b>mAP değişmedi</b> (0.466 → 0.465). Recall ve ID kararlılığı iyileşti, o yüzden açık bırakıldı — ama bu bir mAP zaferi değil ve öyle sunulmadı.
+  </div>
+</div>
+</section>
+
+<!-- ============================================ SINIRLAR -->
+<section id="sinir">
+<div class="col">
+  <span class="eyebrow">Dürüstlük</span>
+  <h2>Sınırlar</h2>
+  <ul class="tight">
+    <li><b>Sabit kamera şart.</b> MOG2, kamera oynadığında tüm kareyi "hareket" sayar.</li>
+    <li><b>Boş sahneyle başlamak gerekiyor.</b> Sen kadrajdayken başlarsan model seni arka plan olarak öğrenir; kalkınca geride hayalet kutular kalır. Ölçüldü: kişiler baştan sahnedeyken 4 sahte ID, sahne boş başlayınca 2 temiz ID. <code>x</code> tuşu modeli sıfırlıyor.</li>
+    <li><b>HOG ayakta ve tam görünen insanı sever.</b> Oturan, eğilen veya yarı görünen kişilerde ıskalar.</li>
+    <li><b>Baştan aşağı aynı giyinmiş iki kişi ayırt edilemez.</b> Üst/alt ayrımı "aynı tişört farklı pantolon"u çözüyor ama burası klasik yöntemlerin sınırı.</li>
+    <li><b>Siluet hareket maskesine bağlı.</b> Tamamen hareketsiz duran biri maskeden düşer; hafıza ve kutu geri dönüşü bunu örter ama o an gerçek şekil bilgisi yoktur.</li>
+    <li><b>Recall 0.601.</b> En büyük kayıp uzaktaki küçük yayalar ve tam kapanma. Perspektife göre değişen eşik (görüntüde aşağıdaki kişi daha büyük olmalı) belirgin kazanç sağlar — sıradaki adım bu.</li>
+  </ul>
+</div>
+</section>
+
+</div>

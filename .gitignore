@@ -1,0 +1,27 @@
+# --- veri klasorleri (GB'larca, repoya girmemeli) ---
+dataset/
+videolar/
+# koke cikarilmis eski CDnet sekanslari
+PETS2006/
+highway/
+office/
+pedestrians/
+# CDnet sekans yapisi genel olarak
+*/input/
+*/groundtruth/
+
+# --- uretilen ciktilar ---
+cikti/
+cdnet_panel/
+ptz_panel/
+_panel_test/
+*.mp4
+*.avi
+*.png
+*.jpg
+*.bmp
+
+# --- python ---
+__pycache__/
+*.pyc
+.venv/
