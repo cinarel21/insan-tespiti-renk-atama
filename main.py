@@ -162,9 +162,20 @@ class Config:
                               # olculen iyi deger ~0.068, ama sahneye gore degisir
 
     # Kenar kanitini dogrudan MASKEYE uygula: ic kenar enerjisi bu esigin
-    # altinda kalan lekeler (golge, MOG2 hayaleti) silinir. 0 = kapali.
-    # CDnet'te olculen tepe deger 0.06-0.07 civari (pedestrians F1 0.845->0.899).
+    # altinda kalan lekeler (golge, MOG2 hayaleti) silinir. 0 = KAPALI.
+    #
+    # DIKKAT - BU ESIK SAHNEYE OZELDIR, GENEL BIR DEGER YOKTUR.
+    # Ayni buyuklukteki gercek insanlar icin olculen kenar enerjisi medyani:
+    #     sokak.mp4  0.0981
+    #     vtest.avi  0.3243      -> 3.3 KAT fark
+    # CDnet'te bulunan 0.06 degeri vtest'te hicbir seyi kesmiyor, sokak'ta ise
+    # MESRU insanlari kesiyordu (kare basina tespit 2.48 -> 0.99, kaybolanlar
+    # uzaktaki kisilerdi). Kameraya bu bayrakla girme; once o sahnede olc.
+    # Sabit birakilmasinin sebebi: benchmark'ta veri setine gore ayarlanabilir.
     EDGE_MASK = 0.0
+    # Bu alandan kucuk lekelere kenar filtresi UYGULANMAZ. Uzak/kucuk nesnelerde
+    # ic dokuyu olcecek piksel kalmadigi icin filtre onlari haksiz yere siliyordu.
+    EDGE_MASK_MIN_AREA = 900
 
     # --- Tracker maliyet agirliklari ----------------------------------------
     W_IOU = 1.00              # sekil + konum ortusmesi
@@ -283,8 +294,9 @@ def main():
                     help="SADECE kutu ciz, siluet cizme (hareket eden nesneyi "
                          "kutu icine al)")
     ap.add_argument("--kenar", type=float, default=None,
-                    help="maskeyi Frei-Chen kenar enerjisiyle suz (golge/hayalet "
-                         "temizler). Olculen iyi deger 0.06")
+                    help="maskeyi Frei-Chen kenar enerjisiyle suz. DIKKAT: esik "
+                         "sahneye ozeldir, yanlis deger uzaktaki kisileri siler. "
+                         "Olcmeden kullanma.")
     ap.add_argument("--eski", action="store_true",
                     help="2026-08-24 oncesi davranisa don: kenar kaniti ve kutu "
                          "kararliligi kapali, sabit skorlar ve tek BOX_ALPHA")

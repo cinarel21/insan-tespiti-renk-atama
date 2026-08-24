@@ -402,8 +402,10 @@ class HybridDetector:
         # Aday uretiminden ONCE yapilir ki hem maske hem adaylar temizlensin:
         # ic dokusu olmayan lekeler (golge, MOG2 hayaleti) tamamen silinir.
         if getattr(cfg, "EDGE_MASK", 0.0) > 0:
-            mask = edges.mask_filtresi(frame, mask, cfg.EDGE_MASK,
-                                       scale=getattr(cfg, "EDGE_SCALE", 0.5))
+            mask = edges.mask_filtresi(
+                frame, mask, cfg.EDGE_MASK,
+                scale=getattr(cfg, "EDGE_SCALE", 0.5),
+                min_alan=getattr(cfg, "EDGE_MASK_MIN_AREA", 900))
             self.stages["kenar suzulmus maske"] = mask
 
         candidates = self.motion_candidates(mask)

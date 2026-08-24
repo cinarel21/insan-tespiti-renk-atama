@@ -181,7 +181,7 @@ def box_mean(emap, box, border=0.15):
     return float(emap[y1:y2, x1:x2].mean())
 
 
-def mask_filtresi(frame, mask, esik, scale=0.5, emap=None):
+def mask_filtresi(frame, mask, esik, scale=0.5, emap=None, min_alan=900):
     """
     Maskedeki lekeleri KENAR KANITIYLA suz.
 
@@ -193,7 +193,16 @@ def mask_filtresi(frame, mask, esik, scale=0.5, emap=None):
     ici puruzsuzdur. Golgenin siniri keskindir ama ici duzdur - bu yuzden
     lekenin kenarindan pay kirpip ICINE bakiyoruz.
 
-    emap : zaten hesaplanmis Frei-Chen haritasi varsa ver, bir daha hesaplanmaz.
+    emap     : zaten hesaplanmis Frei-Chen haritasi varsa ver, bir daha hesaplanmaz.
+    min_alan : bundan KUCUK lekelere hic dokunulmaz.
+
+    min_alan NEDEN VAR
+        Uzak nesneler kucuktur. Kutunun kenarindan %15 kirpinca geriye ic
+        dokuyu olcecek kadar piksel kalmaz ve kenar enerjisi guvenilmez sekilde
+        dusuk cikar - leke gercek bir insan olsa bile silinir.
+        sokak.mp4'te esik 0.10 iken kare basina tespit 2.48'den 0.99'a dusuyordu;
+        kaybolanlar uzaktaki kisilerdi. Kucuk lekeyi olcemiyorsak KARAR VERMEYIZ,
+        dokunmadan birakiriz.
 
     CDnet olcumu (900 kare): pedestrians F1 0.845 -> 0.899 (esik 0.06),
     recall hic dusmeden precision 0.739 -> 0.825.
@@ -208,7 +217,9 @@ def mask_filtresi(frame, mask, esik, scale=0.5, emap=None):
         emap = frei_chen(frame, scale=scale)
     out = mask.copy()
     for i in range(1, n):
-        x, y, w, h, _ = stats[i]
+        x, y, w, h, alan = stats[i]
+        if alan < min_alan:
+            continue                     # olcemeyecek kadar kucuk -> dokunma
         if box_mean(emap, (x, y, x + w, y + h)) < esik:
             out[lab == i] = 0
     return out
