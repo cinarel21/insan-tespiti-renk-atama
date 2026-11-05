@@ -1,0 +1,21 @@
+# ÖNEMLİ: opencv-contrib-python 5.x KULLANMA.
+# OpenCV 5, HOGDescriptor'ü ana isim alanından kaldırdı ve bu proje
+# bilinçli olarak derin öğrenme kullanmadığı için HOG+SVM'e muhtaç.
+# "<5" kısıtı bu yüzden var, kaldırma.
+#
+# Ayrıca: opencv-python ve opencv-contrib-python'u BİRLİKTE kurma.
+# İkisi aynı cv2 klasörünü paylaşır, sonra kurulan diğerinin üzerine yazar
+# ve hangisinin aktif olduğu belirsizleşir. contrib tek başına yeterli —
+# normal OpenCV'nin her şeyi onun içinde zaten var.
+opencv-contrib-python<5
+
+numpy
+
+# scipy ZORUNLU DEĞİL. Hungarian eşleştirme için kullanılır; yoksa
+# assignment.py içindeki saf numpy sürümü devreye girer (aynı sonuç,
+# 500 rastgele matriste doğrulandı, sadece daha yavaş).
+scipy
+
+# Video üretmek için (video_yap.py, video_uret.py, kenar_video.py).
+# ffmpeg ikilisini paket içinde taşır, ayrıca kurulum gerektirmez.
+imageio-ffmpeg
