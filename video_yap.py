@@ -20,6 +20,9 @@ Calistirma:
     python video_yap.py dataset                         # TUM kategoriler
     python video_yap.py dataset/baseline --gt           # ground truth yan yana
     python video_yap.py dataset --fps 25 --crf 28       # daha hizli / daha kucuk
+
+    # KISA KESIT (uzun sekanstan sadece ilgilendigin bolum):
+    python video_yap.py dataset/thermal/park --basla 200 --bitir 400
 """
 
 import argparse
@@ -96,15 +99,27 @@ def sequence_pattern(folder):
     return os.path.join(folder, pattern), int(digits), len(files)
 
 
-def convert(exe, seq_dir, out_path, fps, crf, with_gt):
+def convert(exe, seq_dir, out_path, fps, crf, with_gt, basla=0, bitir=0):
     inp = sequence_pattern(os.path.join(seq_dir, "input"))
     if inp is None:
         print(f"  {os.path.basename(seq_dir):<24} input/ bos, atlandi")
         return None
     in_pat, in_start, n = inp
 
+    # Kare araligi: uzun sekanslardan KISA kesit almak icin.
+    # -start_number kacinci dosyadan baslanacagini, -frames:v kac kare
+    # yazilacagini soyler. Numaralandirma dosya adindaki sayidir, 0'dan degil
+    # sekansin kendi baslangicindan sayilir.
+    ilk_kare = in_start + max(0, basla)
+    kac = 0
+    if bitir > 0:
+        kac = max(1, bitir - max(0, basla))
+        n = min(n, kac)
+    elif basla > 0:
+        n = max(0, n - basla)
+
     cmd = [exe, "-y", "-loglevel", "error",
-           "-framerate", str(fps), "-start_number", str(in_start), "-i", in_pat]
+           "-framerate", str(fps), "-start_number", str(ilk_kare), "-i", in_pat]
 
     if with_gt:
         gt = sequence_pattern(os.path.join(seq_dir, "groundtruth"))
@@ -125,7 +140,10 @@ def convert(exe, seq_dir, out_path, fps, crf, with_gt):
 
     cmd += ["-c:v", "libx264", "-crf", str(crf), "-preset", "veryfast",
             # yuv420p olmazsa bazi oynaticilar (ve PowerPoint) dosyayi acmaz
-            "-pix_fmt", "yuv420p", out_path]
+            "-pix_fmt", "yuv420p"]
+    if kac > 0:
+        cmd += ["-frames:v", str(kac)]
+    cmd += [out_path]
 
     t0 = time.perf_counter()
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -149,6 +167,10 @@ def main():
     ap.add_argument("--crf", type=int, default=23,
                     help="kalite: kucuk = daha iyi ve buyuk (18-28 makul)")
     ap.add_argument("--gt", action="store_true", help="ground truth'u yan yana koy")
+    ap.add_argument("--basla", type=int, default=0,
+                    help="kacinci kareden baslasin (0 = bastan)")
+    ap.add_argument("--bitir", type=int, default=0,
+                    help="kacinci karede bitsin (0 = sonuna kadar)")
     ap.add_argument("--hedef", default="videolar")
     args = ap.parse_args()
 
@@ -177,8 +199,11 @@ def main():
         # yuzden "python video_yap.py dataset/nightVideos" cagrisinda dosyalar
         # oneksiz cikip digerlerinden farkli adlaniyordu.
         stem = f"{cat}_{name}" if cat and cat != "dataset" else name
-        out = os.path.join(args.hedef, f"{stem}{'_gt' if args.gt else ''}.mp4")
-        mb = convert(exe, s, out, args.fps, args.crf, args.gt)
+        kesit = f"_{args.basla}-{args.bitir}" if (args.basla or args.bitir) else ""
+        out = os.path.join(args.hedef,
+                           f"{stem}{kesit}{'_gt' if args.gt else ''}.mp4")
+        mb = convert(exe, s, out, args.fps, args.crf, args.gt,
+                     args.basla, args.bitir)
         if mb is not None:
             total += mb
             ok += 1
