@@ -25,3 +25,4 @@ _panel_test/
 __pycache__/
 *.pyc
 .venv/
+cdnet_sonuc.txt
